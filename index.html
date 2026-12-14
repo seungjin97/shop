@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f2">
+    <title>바람상점 | 일상에 바람을 더하다</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="#" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <p class="header-note">작은 물건, 기분 좋은 하루</p>
+      <a class="cart-link" href="#products">상품 둘러보기 <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> EVERYDAY, A LITTLE BETTER</p>
+          <h1 id="page-title">바람상점</h1>
+          <p class="hero-description">매일의 곁에 오래 머물<br>작고 다정한 물건을 소개해요.</p>
+          <a class="primary-link" href="#products">오늘의 물건 만나기 <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="sun"></div>
+          <div class="wind wind-one"></div>
+          <div class="wind wind-two"></div>
+          <div class="wind wind-three"></div>
+          <div class="flower flower-one">✳</div>
+          <div class="flower flower-two">✳</div>
+          <span class="art-caption">a soft breeze<br>for your day</span>
+        </div>
+        <span class="hero-index">SINCE 2024&nbsp; — &nbsp;WITH CARE</span>
+      </section>
+
+      <section class="products-section" id="products" aria-labelledby="products-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">THE LITTLE THINGS</p>
+            <h2 id="products-title">오늘의 물건</h2>
+          </div>
+          <p class="section-note">천천히 골라 보세요. 마음에 드는 게 있을 거예요.</p>
+        </div>
+        <div class="product-grid" id="product-list" aria-live="polite">
+          <p class="loading-message">상품을 불러오고 있어요...</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="wordmark footer-wordmark" href="#">바람상점<span>.</span></a>
+      <p>오늘도 당신의 일상에 기분 좋은 바람이 불기를.</p>
+      <span class="footer-year">© 바람상점</span>
+    </footer>
+  </body>
+</html>
