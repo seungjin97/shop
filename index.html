@@ -35,7 +35,7 @@
         <span class="hero-index">SINCE 2024&nbsp; — &nbsp;WITH CARE</span>
       </section>
 
-      <section class="products-section" id="products" aria-labelledby="products-title">
+      <section class="products-section" id="products-section" aria-labelledby="products-title">
         <div class="section-heading">
           <div>
             <p class="eyebrow">THE LITTLE THINGS</p>
@@ -43,9 +43,8 @@
           </div>
           <p class="section-note">천천히 골라 보세요. 마음에 드는 게 있을 거예요.</p>
         </div>
-        <div class="product-grid" id="product-list" aria-live="polite">
-          <p class="loading-message">상품을 불러오고 있어요...</p>
-        </div>
+        <p id="message" role="status"></p>
+        <ul id="products" class="products"></ul>
       </section>
     </main>
 
