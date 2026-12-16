@@ -4,6 +4,7 @@ import { loadCart, saveCart } from './storage.js';
 
 const productList = document.querySelector('#products');
 const message = document.querySelector('#message');
+const count = document.querySelector('#count');
 const searchInput = document.querySelector('#search');
 const resetButton = document.querySelector('#reset');
 const cartList = document.querySelector('#cart');
@@ -151,12 +152,15 @@ async function showProducts() {
 
     renderCart();
 
+    count.textContent = `상품 ${originalProducts.length}개`;
+
     if (originalProducts.length === 0) {
       message.textContent = warning || '등록된 상품이 없습니다.';
       return;
     }
 
     const renderProducts = productsToRender => {
+      count.textContent = `상품 ${productsToRender.length}개`;
       productList.replaceChildren(...productsToRender.map(product =>
         createProductCard(product, () => {
           update(() => addItem(state.cart, product.id, 1));
