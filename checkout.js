@@ -202,6 +202,14 @@ async function initializeCheckout() {
       showStatus('주문할 상품이 없습니다. 상품을 장바구니에 담아 주세요.', true);
       return;
     }
+    if (cart.some(item => {
+      const product = products.find(candidate => candidate.id === item.productId);
+      return product?.stockTracked &&
+        (!product.stockConfigured || !product.isAvailable);
+    })) {
+      showStatus('품절되었거나 재고가 설정되지 않은 상품이 있습니다. 장바구니를 확인해 주세요.', true);
+      return;
+    }
 
     populateOrderer(userData.user);
     renderOrderItems();

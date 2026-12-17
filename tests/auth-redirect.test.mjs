@@ -4,7 +4,7 @@ import { getSafeAuthReturnPath } from '../auth-redirect.js';
 
 const baseUrl = 'https://shop.example.test/store/login.html';
 
-test('checkout 및 주문 완료 페이지로만 로그인 후 돌아갈 수 있음', () => {
+test('허용된 주문, 관리자 및 상품 페이지로만 로그인 후 돌아갈 수 있음', () => {
   assert.equal(
     getSafeAuthReturnPath('?next=checkout.html%3FproductId%3DP01', baseUrl),
     '/store/checkout.html?productId=P01'
@@ -12,6 +12,14 @@ test('checkout 및 주문 완료 페이지로만 로그인 후 돌아갈 수 있
   assert.equal(
     getSafeAuthReturnPath('?next=order-complete.html%3ForderId%3Dabc', baseUrl),
     '/store/order-complete.html?orderId=abc'
+  );
+  assert.equal(
+    getSafeAuthReturnPath('?next=%2Fstore%2Fadmin%2F', baseUrl),
+    '/store/admin/'
+  );
+  assert.equal(
+    getSafeAuthReturnPath('?next=product.html%3Fid%3DP01', baseUrl),
+    '/store/product.html?id=P01'
   );
 });
 

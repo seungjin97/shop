@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>관리자 | 바람상점</title>
+    <link rel="stylesheet" href="../style.css">
+    <script type="module" src="./admin.js"></script>
+  </head>
+  <body class="admin-page">
+    <header class="admin-topbar">
+      <a class="wordmark" href="../index.html" aria-label="바람상점으로 이동">바람상점<span>.</span></a>
+      <span class="admin-topbar-label">관리자 센터</span>
+      <div class="admin-account">
+        <span id="admin-user">관리자 확인 중</span>
+        <button id="admin-logout" type="button" disabled>로그아웃</button>
+      </div>
+    </header>
+    <p id="admin-status" class="admin-global-status" role="status" aria-live="polite">
+      관리자 권한을 확인하고 있습니다.
+    </p>
+    <main id="admin-shell" class="admin-shell" hidden>
+      <aside class="admin-sidebar">
+        <p class="auth-eyebrow">BARAM ADMIN</p>
+        <h1>관리자 메뉴</h1>
+        <nav class="admin-menu" aria-label="관리자 메뉴">
+          <button type="button" data-admin-view="dashboard" aria-pressed="true" class="is-active">대시보드</button>
+          <button type="button" data-admin-view="products" aria-pressed="false">상품 관리</button>
+          <button type="button" data-admin-view="orders" aria-pressed="false">주문 관리</button>
+          <button type="button" data-admin-view="members" aria-pressed="false">회원 관리</button>
+          <button type="button" data-admin-view="reviews" aria-pressed="false">리뷰 관리</button>
+        </nav>
+      </aside>
+      <div class="admin-content">
+        <section class="admin-panel" data-admin-panel="dashboard" aria-labelledby="admin-dashboard-title">
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">OVERVIEW</p>
+              <h2 id="admin-dashboard-title">대시보드</h2>
+            </div>
+            <button id="admin-refresh-dashboard" class="wishlist-remove" type="button">새로고침</button>
+          </div>
+          <p id="dashboard-status" class="auth-message" role="status" aria-live="polite"></p>
+          <div class="admin-stat-grid">
+            <article class="admin-stat-card"><h3>전체 상품 수</h3><p id="stat-products">-</p></article>
+            <article class="admin-stat-card"><h3>전체 회원 수</h3><p id="stat-members">-</p></article>
+            <article class="admin-stat-card"><h3>전체 주문 수</h3><p id="stat-orders">-</p></article>
+            <article class="admin-stat-card"><h3>결제 완료 주문 금액</h3><p id="stat-paid-amount">-</p></article>
+            <article class="admin-stat-card"><h3>배송 준비 주문 수</h3><p id="stat-shipping-pending">-</p></article>
+          </div>
+          <div class="admin-table-section">
+            <h3>최근 주문</h3>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>주문번호</th><th>주문자</th><th>주문일</th><th>금액</th><th>상태</th></tr></thead>
+                <tbody id="dashboard-recent-orders"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="products" aria-labelledby="admin-products-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">CATALOG</p>
+              <h2 id="admin-products-title">상품 관리</h2>
+            </div>
+            <button id="admin-new-product" class="auth-submit" type="button">상품 등록</button>
+          </div>
+          <p id="products-status" class="auth-message" role="status" aria-live="polite"></p>
+          <form id="admin-product-form" class="admin-product-form" hidden>
+            <h3 id="product-form-title">상품 등록</h3>
+            <div class="admin-form-grid">
+              <label for="admin-product-id">상품 ID</label>
+              <input id="admin-product-id" name="productId" type="text" maxlength="40" pattern="[A-Za-z0-9_-]+" required>
+              <label for="admin-product-name">상품명</label>
+              <input id="admin-product-name" name="productName" type="text" maxlength="120" required>
+              <label for="admin-product-price">가격 (원)</label>
+              <input id="admin-product-price" name="price" type="number" min="0" step="1" required>
+              <label for="admin-product-stock">재고 수량</label>
+              <input id="admin-product-stock" name="stock" type="number" min="0" step="1" required>
+              <label for="admin-product-image">상품 이미지</label>
+              <input id="admin-product-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+              <label class="admin-checkbox-label" for="admin-product-active">
+                <input id="admin-product-active" name="isActive" type="checkbox" checked>
+                판매 중
+              </label>
+            </div>
+            <p id="admin-product-image-hint" class="auth-hint">JPG, PNG, WEBP 이미지 (5MB 이하). 수정 시 새 파일을 선택하지 않으면 기존 이미지를 유지합니다.</p>
+            <img id="admin-product-current-image" class="admin-product-preview" alt="현재 상품 이미지 미리보기" hidden>
+            <p id="product-form-status" class="auth-message" role="status" aria-live="polite"></p>
+            <div class="admin-form-actions">
+              <button id="admin-product-save" class="auth-submit" type="submit">저장</button>
+              <button id="admin-product-cancel" class="wishlist-remove" type="button">취소</button>
+            </div>
+          </form>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>상품</th><th>가격</th><th>재고</th><th>판매</th><th>관리</th></tr></thead>
+              <tbody id="admin-products-list"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="orders" aria-labelledby="admin-orders-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">FULFILLMENT</p>
+              <h2 id="admin-orders-title">주문 관리</h2>
+            </div>
+          </div>
+          <form id="admin-order-search" class="admin-search-form">
+            <label class="visually-hidden" for="admin-order-query">주문번호 또는 주문자 검색</label>
+            <input id="admin-order-query" name="query" type="search" placeholder="주문번호, 주문자, 이메일 검색">
+            <button class="wishlist-remove" type="submit">검색</button>
+          </form>
+          <p id="orders-status" class="auth-message" role="status" aria-live="polite"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>주문번호</th><th>주문자</th><th>주문일</th><th>금액</th><th>상태</th><th>상세</th></tr></thead>
+              <tbody id="admin-orders-list"></tbody>
+            </table>
+          </div>
+          <div class="admin-pagination">
+            <button id="orders-previous" class="wishlist-remove" type="button">이전</button>
+            <span id="orders-page-label"></span>
+            <button id="orders-next" class="wishlist-remove" type="button">다음</button>
+          </div>
+          <section id="admin-order-detail" class="admin-detail-panel" aria-labelledby="admin-order-detail-title" hidden>
+            <h3 id="admin-order-detail-title">주문 상세</h3>
+            <div id="admin-order-detail-info" class="admin-detail-grid"></div>
+            <ul id="admin-order-detail-items" class="admin-detail-items"></ul>
+            <form id="admin-order-update-form" class="admin-order-update-form">
+              <label for="admin-order-status">주문 상태</label>
+              <select id="admin-order-status" name="status">
+                <option value="order_received">주문 접수</option>
+                <option value="payment_pending">결제 대기</option>
+                <option value="paid">결제 완료</option>
+                <option value="preparing_shipment">배송 준비</option>
+                <option value="in_transit">배송 중</option>
+                <option value="delivered">배송 완료</option>
+                <option value="canceled">주문 취소</option>
+              </select>
+              <label for="admin-tracking-number">운송장 번호</label>
+              <input id="admin-tracking-number" name="trackingNumber" type="text" maxlength="100">
+              <p id="order-detail-status" class="auth-message" role="status" aria-live="polite"></p>
+              <button id="admin-order-update" class="auth-submit" type="submit">주문 정보 저장</button>
+            </form>
+          </section>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="members" aria-labelledby="admin-members-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">CUSTOMERS</p>
+              <h2 id="admin-members-title">회원 관리</h2>
+            </div>
+          </div>
+          <form id="admin-member-search" class="admin-search-form">
+            <label class="visually-hidden" for="admin-member-query">회원 이메일 검색</label>
+            <input id="admin-member-query" name="query" type="search" placeholder="이메일 검색">
+            <button class="wishlist-remove" type="submit">검색</button>
+          </form>
+          <p id="members-status" class="auth-message" role="status" aria-live="polite"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>이메일</th><th>가입일</th><th>주문 건수</th></tr></thead>
+              <tbody id="admin-members-list"></tbody>
+            </table>
+          </div>
+          <div class="admin-pagination">
+            <button id="members-previous" class="wishlist-remove" type="button">이전</button>
+            <span id="members-page-label"></span>
+            <button id="members-next" class="wishlist-remove" type="button">다음</button>
+          </div>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="reviews" aria-labelledby="admin-reviews-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">CUSTOMER VOICE</p>
+              <h2 id="admin-reviews-title">리뷰 관리</h2>
+            </div>
+          </div>
+          <form id="admin-review-filter" class="admin-search-form admin-review-filter">
+            <label for="admin-review-product">상품 ID</label>
+            <input id="admin-review-product" name="productId" type="search" placeholder="전체 상품">
+            <label class="admin-review-reported-filter" for="admin-review-reported">
+              <input id="admin-review-reported" name="reportedOnly" type="checkbox">
+              신고된 리뷰만
+            </label>
+            <button class="wishlist-remove" type="submit">조회</button>
+          </form>
+          <p id="reviews-status" class="auth-message" role="status" aria-live="polite"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-table admin-reviews-table">
+              <thead>
+                <tr><th>상품</th><th>리뷰</th><th>작성자</th><th>별점</th><th>작성일</th><th>신고</th><th>표시</th></tr>
+              </thead>
+              <tbody id="admin-reviews-list"></tbody>
+            </table>
+          </div>
+          <div class="admin-pagination">
+            <button id="reviews-previous" class="wishlist-remove" type="button">이전</button>
+            <span id="reviews-page-label"></span>
+            <button id="reviews-next" class="wishlist-remove" type="button">다음</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

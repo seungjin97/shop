@@ -15,11 +15,11 @@ export function renderWishlistItems(list, emptyMessage, products, productIds, on
     link.className = 'wishlist-product-link';
     link.href = `./product.html?id=${encodeURIComponent(product.id)}`;
 
-    const art = productArt[product.id];
-    if (art) {
+    const imagePath = product.imagePath || productArt[product.id]?.image;
+    if (imagePath) {
       const image = document.createElement('img');
       image.className = 'wishlist-product-image';
-      image.src = art.image;
+      image.src = imagePath;
       image.alt = product.name;
       link.append(image);
     }

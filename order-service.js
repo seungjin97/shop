@@ -31,9 +31,8 @@ const ORDER_COLUMNS = [
 
 export async function loadOrderCatalog(client) {
   const { data, error } = await client
-    .from('order_catalog')
-    .select('product_id,product_name,unit_price,image_path')
-    .eq('is_active', true)
+    .from('store_products')
+    .select('product_id,product_name,unit_price,image_path,stock_configured,in_stock')
     .order('product_name', { ascending: true });
 
   if (error) {
@@ -45,6 +44,9 @@ export async function loadOrderCatalog(client) {
     name: product.product_name,
     price: product.unit_price,
     imagePath: product.image_path,
+    stockConfigured: product.stock_configured,
+    isAvailable: product.in_stock,
+    stockTracked: true,
   }));
 }
 

@@ -12,6 +12,12 @@ import {
 import { renderWishlistItems } from './wishlist-renderer.js';
 import { setWishlistCount } from './wishlist-ui.js';
 import { loadMyOrders, ORDER_STATUS_LABELS } from './order-service.js';
+import { loadProducts } from './product-catalog.js';
+import {
+  deleteProductReview,
+  loadMyProductReviews,
+  updateProductReview,
+} from './review-service.js';
 
 const pageStatus = document.querySelector('#mypage-status');
 const layout = document.querySelector('#mypage-layout');
@@ -28,6 +34,9 @@ const wishlistEmpty = document.querySelector('#mypage-wishlist-empty');
 const ordersStatus = document.querySelector('#mypage-orders-status');
 const ordersList = document.querySelector('#mypage-orders-list');
 const ordersEmpty = document.querySelector('#mypage-orders-empty');
+const reviewsStatus = document.querySelector('#mypage-reviews-status');
+const reviewsList = document.querySelector('#mypage-reviews-list');
+const reviewsEmpty = document.querySelector('#mypage-reviews-empty');
 const addressForm = document.querySelector('#delivery-address-form');
 const addressFormTitle = document.querySelector('#delivery-address-form-title');
 const addressFormStatus = document.querySelector('#delivery-address-status');
@@ -45,6 +54,7 @@ let editingAddressId = null;
 let wishlistProductIds = new Set();
 let wishlistRequest = 0;
 let ordersRequest = 0;
+let reviewsRequest = 0;
 const priceFormatter = new Intl.NumberFormat('ko-KR');
 
 function showStatus(element, text, isError = false) {
@@ -76,8 +86,191 @@ function showPanel(panelName) {
     void loadMyWishlist();
   } else if (panelName === 'orders') {
     void loadOrders();
+  } else if (panelName === 'reviews') {
+    void loadMyReviews();
   } else if (panelName === 'addresses') {
     void refreshAddresses();
+  }
+}
+
+function formatReviewDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '날짜 확인 필요'
+    : date.toLocaleDateString('ko-KR');
+}
+
+function createReviewRatingSelect(rating) {
+  const select = document.createElement('select');
+  select.name = 'rating';
+  select.required = true;
+  for (let value = 5; value >= 1; value -= 1) {
+    const option = document.createElement('option');
+    option.value = String(value);
+    option.textContent = `${value}점`;
+    option.selected = value === rating;
+    select.append(option);
+  }
+  const label = document.createElement('label');
+  label.textContent = '별점';
+  label.append(select);
+  return label;
+}
+
+function createReviewTextField(labelText, name, value, isMultiline) {
+  const field = document.createElement(isMultiline ? 'textarea' : 'input');
+  field.name = name;
+  field.required = true;
+  field.maxLength = isMultiline ? 3000 : 120;
+  if (isMultiline) {
+    field.rows = 4;
+  } else {
+    field.type = 'text';
+  }
+  field.value = value;
+  const label = document.createElement('label');
+  label.textContent = labelText;
+  label.append(field);
+  return label;
+}
+
+function createReviewEditForm(review, card) {
+  if (card.querySelector('.review-inline-form')) {
+    return;
+  }
+  const form = document.createElement('form');
+  form.className = 'review-inline-form';
+  const status = document.createElement('p');
+  status.className = 'auth-message';
+  status.setAttribute('role', 'status');
+  const submit = document.createElement('button');
+  submit.className = 'auth-submit';
+  submit.type = 'submit';
+  submit.textContent = '변경 저장';
+  const cancel = document.createElement('button');
+  cancel.className = 'wishlist-remove';
+  cancel.type = 'button';
+  cancel.textContent = '취소';
+  cancel.addEventListener('click', () => form.remove());
+  const actions = document.createElement('div');
+  actions.className = 'review-actions';
+  actions.append(submit, cancel);
+  form.append(
+    createReviewRatingSelect(review.rating),
+    createReviewTextField('리뷰 제목', 'title', review.title, false),
+    createReviewTextField('리뷰 내용', 'content', review.content, true),
+    status,
+    actions
+  );
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!currentUser) {
+      showStatus(status, '로그인 후 수정할 수 있습니다.', true);
+      return;
+    }
+    submit.disabled = true;
+    try {
+      await updateProductReview(client, {
+        id: review.id,
+        rating: Number(form.elements.rating.value),
+        title: form.elements.title.value.trim(),
+        content: form.elements.content.value.trim(),
+      });
+      showStatus(reviewsStatus, '리뷰를 수정했습니다.');
+      await loadMyReviews();
+    } catch (error) {
+      console.error('리뷰를 수정하지 못했습니다.', error);
+      showStatus(status, '리뷰를 수정하지 못했습니다. 입력값과 권한을 확인해 주세요.', true);
+      submit.disabled = false;
+    }
+  });
+  card.append(form);
+}
+
+function renderMyReview(review) {
+  const item = document.createElement('li');
+  item.className = 'mypage-review-card';
+  const heading = document.createElement('div');
+  heading.className = 'mypage-review-heading';
+  const link = document.createElement('a');
+  link.href = `./product.html?id=${encodeURIComponent(review.product_id)}`;
+  link.textContent = review.product_name;
+  const stars = document.createElement('span');
+  stars.className = 'review-stars';
+  stars.textContent = `${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}`;
+  stars.setAttribute('aria-label', `${review.rating}점`);
+  const date = document.createElement('time');
+  date.dateTime = review.created_at;
+  date.textContent = formatReviewDate(review.created_at);
+  heading.append(link, stars, date);
+  const orderNumber = document.createElement('p');
+  orderNumber.className = 'mypage-review-order';
+  orderNumber.textContent = `구매 인증 · 주문 ${review.order_number}`;
+  const title = document.createElement('h3');
+  title.textContent = review.title;
+  const content = document.createElement('p');
+  content.className = 'product-review-content';
+  content.textContent = review.content;
+  item.append(heading, orderNumber, title, content);
+
+  if (review.is_hidden) {
+    const hiddenNotice = document.createElement('p');
+    hiddenNotice.className = 'review-hidden-notice';
+    hiddenNotice.textContent = '운영 정책에 따라 다른 사용자에게 숨김 처리된 리뷰입니다.';
+    item.append(hiddenNotice);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'review-actions';
+  const edit = document.createElement('button');
+  edit.className = 'wishlist-remove';
+  edit.type = 'button';
+  edit.textContent = '수정';
+  edit.addEventListener('click', () => createReviewEditForm(review, item));
+  const remove = document.createElement('button');
+  remove.className = 'wishlist-remove';
+  remove.type = 'button';
+  remove.textContent = '삭제';
+  remove.addEventListener('click', async () => {
+    if (!window.confirm('이 리뷰를 삭제할까요?')) {
+      return;
+    }
+    remove.disabled = true;
+    try {
+      await deleteProductReview(client, review.id);
+      showStatus(reviewsStatus, '리뷰를 삭제했습니다.');
+      await loadMyReviews();
+    } catch (error) {
+      console.error('리뷰를 삭제하지 못했습니다.', error);
+      showStatus(reviewsStatus, '리뷰를 삭제하지 못했습니다. 다시 시도해 주세요.', true);
+      remove.disabled = false;
+    }
+  });
+  actions.append(edit, remove);
+  item.append(actions);
+  return item;
+}
+
+async function loadMyReviews() {
+  const request = ++reviewsRequest;
+  const userId = currentUser?.id;
+  reviewsList.replaceChildren();
+  reviewsEmpty.hidden = true;
+  showStatus(reviewsStatus, '작성한 리뷰를 불러오는 중입니다.');
+  try {
+    const reviews = await loadMyProductReviews(client);
+    if (request !== reviewsRequest || currentUser?.id !== userId) {
+      return;
+    }
+    reviewsList.replaceChildren(...reviews.map(renderMyReview));
+    reviewsEmpty.hidden = reviews.length !== 0;
+    showStatus(reviewsStatus, '');
+  } catch (error) {
+    if (request !== reviewsRequest || currentUser?.id !== userId) {
+      return;
+    }
+    console.error('작성한 리뷰를 불러오지 못했습니다.', error);
+    showStatus(reviewsStatus, '작성한 리뷰를 불러오지 못했습니다. 다시 시도해 주세요.', true);
   }
 }
 
@@ -325,17 +518,10 @@ async function loadMyWishlist() {
   const request = ++wishlistRequest;
   showStatus(wishlistStatus, '찜한 상품을 불러오는 중입니다.');
   try {
-    const [response, productIds] = await Promise.all([
-      fetch('./products.json'),
+    const [products, productIds] = await Promise.all([
+      loadProducts(),
       loadWishlistProductIds(client),
     ]);
-    if (!response.ok) {
-      throw new Error(`상품 데이터를 불러오지 못했습니다. (HTTP ${response.status})`);
-    }
-    const products = await response.json();
-    if (!Array.isArray(products)) {
-      throw new Error('상품 데이터 형식이 올바르지 않습니다.');
-    }
     if (request !== wishlistRequest) {
       return;
     }

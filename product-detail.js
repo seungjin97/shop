@@ -1,5 +1,6 @@
 import { getSupabaseClient, isSupabaseConfigured } from './auth-client.js';
-import { productArt } from './product-art.js';
+import { loadProducts } from './product-catalog.js';
+import { createProductReviewsController } from './product-reviews.js';
 import { loadWishlistProductIds, addWishlistItem, removeWishlistItem } from './wishlist-service.js';
 import { setWishlistCount, showWishlistLoginPrompt } from './wishlist-ui.js';
 
@@ -8,12 +9,14 @@ const image = document.querySelector('#product-image');
 const productIdLabel = document.querySelector('#product-id');
 const name = document.querySelector('#product-name');
 const price = document.querySelector('#product-price');
+const inventory = document.querySelector('#product-inventory');
 const wishlistButton = document.querySelector('#product-wishlist');
 const buyNowButton = document.querySelector('#product-buy-now');
 const status = document.querySelector('#product-status');
 const errorMessage = document.querySelector('#product-error');
 const priceFormatter = new Intl.NumberFormat('ko-KR');
 const productId = new URLSearchParams(window.location.search).get('id');
+const productReviews = createProductReviewsController(productId);
 let client = null;
 let user = null;
 let wishlistProductIds = new Set();
@@ -35,16 +38,24 @@ function updateWishlistButton() {
 }
 
 function showProduct(product) {
-  const art = productArt[product.id];
-  if (!art) {
+  if (!product.imagePath) {
     errorMessage.textContent = '상품 이미지를 찾을 수 없습니다.';
     return false;
   }
-  image.src = art.image;
+  image.src = product.imagePath;
   image.alt = product.name;
   productIdLabel.textContent = product.id;
   name.textContent = product.name;
   price.textContent = `${priceFormatter.format(product.price)}원`;
+  if (!product.stockTracked) {
+    inventory.textContent = '';
+  } else if (!product.stockConfigured) {
+    inventory.textContent = '재고 설정 전';
+  } else {
+    inventory.textContent = product.isAvailable ? '재고 있음' : '품절';
+  }
+  buyNowButton.disabled = product.stockTracked &&
+    (!product.stockConfigured || !product.isAvailable);
   document.title = `${product.name} | 바람상점`;
   detail.hidden = false;
   return true;
@@ -61,6 +72,7 @@ async function updateSession(session) {
     loadFailed = false;
     showStatus('');
     updateWishlistButton();
+    await productReviews.setSession(client, session);
     return;
   }
 
@@ -89,6 +101,7 @@ async function updateSession(session) {
     showStatus('찜 상태를 불러오지 못했습니다. 데이터베이스 설정을 확인해 주세요.', true);
     updateWishlistButton();
   }
+  await productReviews.setSession(client, session);
 }
 
 async function toggleWishlist() {
@@ -148,14 +161,7 @@ async function initializeProductPage() {
   }
 
   try {
-    const response = await fetch('./products.json');
-    if (!response.ok) {
-      throw new Error(`상품 데이터를 불러오지 못했습니다. (HTTP ${response.status})`);
-    }
-    const products = await response.json();
-    if (!Array.isArray(products)) {
-      throw new Error('상품 데이터 형식이 올바르지 않습니다.');
-    }
+    const products = await loadProducts();
     const product = products.find(candidate => candidate.id === productId);
     if (!product || !showProduct(product)) {
       errorMessage.textContent = '상품 정보를 찾을 수 없습니다.';
@@ -173,10 +179,12 @@ async function initializeProductPage() {
       setWishlistCount(0);
       ready = true;
       updateWishlistButton();
+      await productReviews.setSession(null, null);
       return;
     }
     client = await getSupabaseClient();
     if (!client) {
+      await productReviews.setSession(null, null);
       return;
     }
     const { data, error } = await client.auth.getSession();

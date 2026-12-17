@@ -73,7 +73,9 @@
         </section>
         <section class="mypage-panel" data-panel-content="reviews" aria-labelledby="reviews-title" hidden>
           <h2 id="reviews-title">작성한 리뷰</h2>
-          <p class="mypage-empty">아직 작성한 리뷰가 없습니다.</p>
+          <p id="mypage-reviews-status" class="auth-message" role="status" aria-live="polite"></p>
+          <ul id="mypage-reviews-list" class="mypage-reviews-list"></ul>
+          <p id="mypage-reviews-empty" class="mypage-empty" hidden>아직 작성한 리뷰가 없습니다.</p>
         </section>
         <section class="mypage-panel" data-panel-content="addresses" aria-labelledby="addresses-title" hidden>
           <h2 id="addresses-title">배송지 관리</h2>

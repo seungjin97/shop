@@ -2,6 +2,7 @@ import { getSupabaseClient, isSupabaseConfigured } from './auth-client.js';
 import { loadWishlistProductIds, removeWishlistItem } from './wishlist-service.js';
 import { renderWishlistItems } from './wishlist-renderer.js';
 import { setWishlistCount, showWishlistLoginPrompt } from './wishlist-ui.js';
+import { loadProducts } from './product-catalog.js';
 
 const status = document.querySelector('#wishlist-status');
 const wishlistItems = document.querySelector('#wishlist-items');
@@ -40,20 +41,6 @@ function renderWishlist(products, productIds, client, userId) {
     }
   );
   setWishlistCount(count);
-}
-
-async function loadProducts() {
-  const response = await fetch('./products.json');
-  if (!response.ok) {
-    throw new Error(`상품 데이터를 불러오지 못했습니다. (HTTP ${response.status})`);
-  }
-  const products = await response.json();
-  if (!Array.isArray(products)) {
-    throw new Error('상품 데이터 형식이 올바르지 않습니다.');
-  }
-  return products.filter(product =>
-    Number.isInteger(product?.price) && product.price >= 0
-  );
 }
 
 async function applySession(products, client, session) {

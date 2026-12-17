@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  deleteAdminProduct,
+  loadAdminDashboard,
+  loadAdminMembers,
+  saveAdminProduct,
+  updateAdminOrder,
+  verifyAdmin,
+} from '../admin-service.js';
+
+test('관리자 여부는 서버의 is_admin RPC 결과로만 판정', async () => {
+  const calls = [];
+  const client = {
+    async rpc(name, params) {
+      calls.push({ name, params });
+      return { data: false, error: null };
+    },
+  };
+
+  assert.equal(await verifyAdmin(client), false);
+  assert.deepEqual(calls, [{ name: 'is_admin', params: {} }]);
+});
+
+test('관리자 전용 변경은 역할 확인 RPC에 필요한 값만 전달', async () => {
+  const calls = [];
+  const client = {
+    async rpc(name, params) {
+      calls.push({ name, params });
+      return { data: null, error: null };
+    },
+  };
+
+  await saveAdminProduct(client, {
+    id: 'P04',
+    name: '새 상품',
+    price: 25000,
+    stockQuantity: 4,
+    isActive: true,
+    imagePath: 'https://storage.example/image.png',
+  });
+  await deleteAdminProduct(client, 'P04');
+  await updateAdminOrder(client, {
+    id: 'order-1',
+    status: 'preparing_shipment',
+    trackingNumber: 'TRACK-1',
+  });
+  await loadAdminDashboard(client);
+  await loadAdminMembers(client, 'member@example.com', 50, 0);
+
+  assert.deepEqual(calls.map(call => call.name), [
+    'admin_upsert_product',
+    'admin_delete_product',
+    'admin_update_order',
+    'admin_dashboard_stats',
+    'admin_list_members',
+  ]);
+  assert.deepEqual(calls[0].params, {
+    p_product_id: 'P04',
+    p_product_name: '새 상품',
+    p_unit_price: 25000,
+    p_stock_quantity: 4,
+    p_is_active: true,
+    p_image_path: 'https://storage.example/image.png',
+  });
+  assert.equal('password' in calls[4].params, false);
+});
+
+test('관리자 RPC 오류를 호출자에게 전달', async () => {
+  const failure = new Error('permission denied');
+  const client = {
+    async rpc() {
+      return { data: null, error: failure };
+    },
+  };
+
+  await assert.rejects(loadAdminDashboard(client), failure);
+});

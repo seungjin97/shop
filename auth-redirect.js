@@ -14,6 +14,9 @@ export function getSafeAuthReturnPath(search, baseUrl) {
   const allowedPaths = [
     new URL('./checkout.html', currentUrl).pathname,
     new URL('./order-complete.html', currentUrl).pathname,
+    new URL('./admin/', currentUrl).pathname,
+    new URL('./admin/index.html', currentUrl).pathname,
+    new URL('./product.html', currentUrl).pathname,
   ];
 
   if (targetUrl.origin !== currentUrl.origin || !allowedPaths.includes(targetUrl.pathname)) {

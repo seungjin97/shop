@@ -3,6 +3,7 @@ import { addItem, removeItem, setQuantity, summarize } from './cart.js';
 import { loadCart, saveCart } from './storage.js';
 import { getSupabaseClient, isSupabaseConfigured } from './auth-client.js';
 import { productArt } from './product-art.js';
+import { loadProducts } from './product-catalog.js';
 import {
   addWishlistItem,
   loadWishlistProductIds,
@@ -22,16 +23,17 @@ const priceFormatter = new Intl.NumberFormat('ko-KR');
 
 function createProductCard(product, onAdd, onWishlistToggle, isWishlisted, isPending) {
   const art = productArt[product.id];
+  const imagePath = product.imagePath || art?.image;
   const card = document.createElement('li');
   card.className = 'product-card';
 
   const artwork = document.createElement('div');
   artwork.className = `product-art${art ? ` ${art.className}` : ''}`;
 
-  if (art) {
+  if (imagePath) {
     const image = document.createElement('img');
     image.className = 'product-photo';
-    image.src = art.image;
+    image.src = imagePath;
     image.alt = product.name;
     artwork.append(image);
   }
@@ -54,6 +56,18 @@ function createProductCard(product, onAdd, onWishlistToggle, isWishlisted, isPen
   price.className = 'product-price';
   price.textContent = `${priceFormatter.format(product.price)}원`;
 
+  const stockStatus = document.createElement('p');
+  stockStatus.className = 'product-stock-status';
+  if (!product.stockTracked) {
+    stockStatus.textContent = '';
+  } else if (!product.stockConfigured) {
+    stockStatus.textContent = '재고 설정 전';
+  } else if (!product.isAvailable) {
+    stockStatus.textContent = '품절';
+  } else {
+    stockStatus.textContent = '재고 있음';
+  }
+
   const wishlistButton = document.createElement('button');
   wishlistButton.className = 'wishlist-toggle';
   wishlistButton.type = 'button';
@@ -69,23 +83,21 @@ function createProductCard(product, onAdd, onWishlistToggle, isWishlisted, isPen
   const button = document.createElement('button');
   button.className = 'product-button';
   button.type = 'button';
-  button.textContent = `${product.name} 담기`;
+  button.textContent = product.stockTracked && !product.isAvailable
+    ? (product.stockConfigured ? '품절' : '판매 준비 중')
+    : `${product.name} 담기`;
+  button.disabled = product.stockTracked &&
+    (!product.stockConfigured || !product.isAvailable);
   button.addEventListener('click', onAdd);
 
-  details.append(id, name, price, wishlistButton, button);
+  details.append(id, name, price, stockStatus, wishlistButton, button);
   card.append(artwork, details);
   return card;
 }
 
 async function showProducts() {
   try {
-    const response = await fetch('./products.json');
-    if (!response.ok) {
-      message.textContent = `상품 데이터를 불러오지 못했습니다. (HTTP ${response.status})`;
-      return;
-    }
-
-    const products = await response.json();
+    const products = await loadProducts();
     if (!Array.isArray(products)) {
       message.textContent = '상품 데이터 형식이 올바르지 않습니다.';
       return;
@@ -122,6 +134,13 @@ async function showProducts() {
         createProductCard(
           product,
           () => {
+            if (product.stockTracked &&
+              (!product.stockConfigured || !product.isAvailable)) {
+              message.textContent = product.stockConfigured
+                ? '품절된 상품은 장바구니에 담을 수 없습니다.'
+                : '판매 재고가 설정되지 않은 상품입니다.';
+              return;
+            }
             update(() => addItem(state.cart, product.id, 1));
           },
           toggleWishlist,
@@ -258,7 +277,15 @@ async function showProducts() {
     const renderCart = () => {
       cartList.replaceChildren();
       const totals = summarize(state.cart, originalProducts);
-      checkoutButton.disabled = state.cart.length === 0;
+      const unavailableItem = state.cart.find(item => {
+        const product = originalProducts.find(candidate => candidate.id === item.productId);
+        return product?.stockTracked &&
+          (!product.stockConfigured || !product.isAvailable);
+      });
+      checkoutButton.disabled = state.cart.length === 0 || Boolean(unavailableItem);
+      if (unavailableItem) {
+        message.textContent = '장바구니에 품절 또는 재고 미설정 상품이 있습니다. 삭제한 뒤 주문해 주세요.';
+      }
 
       if (state.cart.length === 0) {
         summary.textContent = '장바구니가 비어 있습니다.';

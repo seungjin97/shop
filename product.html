@@ -26,12 +26,67 @@
           <p id="product-id" class="product-id"></p>
           <h1 id="product-name"></h1>
           <p id="product-price" class="product-price"></p>
+          <p id="product-inventory" class="product-stock-status"></p>
           <button id="product-wishlist" class="wishlist-toggle product-detail-wishlist" type="button"></button>
           <button id="product-buy-now" class="auth-submit product-buy-now" type="button">바로 구매</button>
           <p id="product-status" class="auth-message" role="status" aria-live="polite"></p>
           <a class="auth-secondary-link" href="./index.html#products-section">상품 목록으로</a>
         </div>
       </article>
+      <section id="product-reviews" class="product-reviews" aria-labelledby="product-reviews-title" hidden>
+        <div class="review-section-heading">
+          <div>
+            <p class="auth-eyebrow">CUSTOMER REVIEWS</p>
+            <h2 id="product-reviews-title">구매 후기</h2>
+          </div>
+          <div class="review-summary">
+            <strong id="review-average" class="review-average">-</strong>
+            <span id="review-count">리뷰 확인 중</span>
+          </div>
+        </div>
+        <ol id="review-rating-distribution" class="review-rating-distribution" aria-label="별점별 리뷰 수"></ol>
+        <div class="review-toolbar">
+          <p id="review-list-status" class="auth-message" role="status" aria-live="polite"></p>
+          <label for="review-sort">정렬
+            <select id="review-sort">
+              <option value="latest">최신순</option>
+              <option value="highest">높은 별점순</option>
+              <option value="lowest">낮은 별점순</option>
+            </select>
+          </label>
+        </div>
+        <ul id="product-review-list" class="product-review-list"></ul>
+        <div class="review-pagination">
+          <button id="review-previous" class="wishlist-remove" type="button" disabled>이전</button>
+          <span id="review-page-label"></span>
+          <button id="review-next" class="wishlist-remove" type="button" disabled>다음</button>
+        </div>
+        <section class="review-write-card" aria-labelledby="review-write-title">
+          <h3 id="review-write-title">구매 인증 리뷰 작성</h3>
+          <p id="review-write-status" class="auth-message" role="status" aria-live="polite"></p>
+          <form id="product-review-form" class="review-form" hidden>
+            <label for="review-order-item">배송 완료 주문 상품</label>
+            <select id="review-order-item" name="orderItemId" required></select>
+            <label for="review-rating">별점</label>
+            <select id="review-rating" name="rating" required>
+              <option value="5">5점 - 아주 좋아요</option>
+              <option value="4">4점 - 좋아요</option>
+              <option value="3">3점 - 보통이에요</option>
+              <option value="2">2점 - 아쉬워요</option>
+              <option value="1">1점 - 별로예요</option>
+            </select>
+            <label for="review-title">리뷰 제목</label>
+            <input id="review-title" name="title" type="text" maxlength="120" required>
+            <label for="review-content">리뷰 내용</label>
+            <textarea id="review-content" name="content" rows="5" maxlength="3000" required></textarea>
+            <button id="review-submit" class="auth-submit" type="submit">리뷰 등록</button>
+          </form>
+          <div id="review-login-prompt" class="review-login-prompt" hidden>
+            <p>배송 완료된 주문이 있는 로그인 회원만 리뷰를 작성할 수 있습니다.</p>
+            <a id="review-login-link" class="auth-secondary-link" href="./login.html">로그인하기</a>
+          </div>
+        </section>
+      </section>
       <p id="product-error" class="auth-message" role="status" aria-live="polite"></p>
     </main>
   </body>

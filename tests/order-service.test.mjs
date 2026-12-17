@@ -7,7 +7,7 @@ import {
   loadOrderCatalog,
 } from '../order-service.js';
 
-test('주문서는 활성 데이터베이스 상품의 가격과 이미지 정보를 사용', async () => {
+test('주문서는 판매 가능한 DB 상품의 가격과 재고 상태를 사용', async () => {
   const calls = [];
   const client = {
     from(table) {
@@ -16,21 +16,18 @@ test('주문서는 활성 데이터베이스 상품의 가격과 이미지 정�
         select(columns) {
           calls.push(['select', columns]);
           return {
-            eq(column, value) {
-              calls.push(['eq', column, value]);
+            async order(columnName, options) {
+              calls.push(['order', columnName, options]);
               return {
-                async order(columnName, options) {
-                  calls.push(['order', columnName, options]);
-                  return {
-                    data: [{
-                      product_id: 'P01',
-                      product_name: '머그컵',
-                      unit_price: 12000,
-                      image_path: './images/mug_photo.png',
-                    }],
-                    error: null,
-                  };
-                },
+                data: [{
+                  product_id: 'P01',
+                  product_name: '머그컵',
+                  unit_price: 12000,
+                  image_path: './images/mug_photo.png',
+                  stock_configured: true,
+                  in_stock: true,
+                }],
+                error: null,
               };
             },
           };
@@ -44,9 +41,11 @@ test('주문서는 활성 데이터베이스 상품의 가격과 이미지 정�
     name: '머그컵',
     price: 12000,
     imagePath: './images/mug_photo.png',
+    stockConfigured: true,
+    isAvailable: true,
+    stockTracked: true,
   }]);
-  assert.deepEqual(calls[0], ['from', 'order_catalog']);
-  assert.deepEqual(calls[2], ['eq', 'is_active', true]);
+  assert.deepEqual(calls[0], ['from', 'store_products']);
 });
 
 test('주문 생성은 가격을 보내지 않고 상품 ID와 수량만 서버에 전달', async () => {
