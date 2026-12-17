@@ -28,16 +28,20 @@
     <dialog id="event-popup" class="event-dialog" aria-labelledby="event-popup-title">
       <div class="event-dialog-inner">
         <div class="event-dialog-heading">
-          <p class="eyebrow">BARAM EVENT</p>
+          <p id="event-popup-title" class="eyebrow">BARAM EVENT</p>
           <button id="event-popup-close" class="event-close" type="button" aria-label="이벤트 팝업 닫기">×</button>
         </div>
-        <div id="event-popup-slides" class="event-popup-slides" aria-live="polite"></div>
+        <div id="event-popup-slides" class="event-popup-slides" aria-live="polite" aria-label="진행 중인 이벤트"></div>
         <div class="event-popup-controls">
           <button id="event-popup-previous" class="event-arrow" type="button" aria-label="이전 이벤트">←</button>
           <span id="event-popup-count" class="event-popup-count">1 / 4</span>
           <button id="event-popup-next" class="event-arrow" type="button" aria-label="다음 이벤트">→</button>
         </div>
         <div id="event-popup-dots" class="event-popup-dots" aria-label="이벤트 선택"></div>
+        <div class="event-popup-playback" aria-label="자동 슬라이드 제어">
+          <button id="event-popup-pause" type="button" aria-label="자동 슬라이드 일시정지">일시정지</button>
+          <button id="event-popup-play" type="button" aria-label="자동 슬라이드 재생" hidden>재생</button>
+        </div>
         <label class="event-hide-today">
           <input id="event-popup-hide-today" type="checkbox">
           오늘 하루 보지 않기
