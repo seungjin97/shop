@@ -2,9 +2,15 @@ import { getSupabaseClient, isSupabaseConfigured } from '../auth-client.js';
 import {
   answerAdminSupportInquiry,
   deleteAdminProduct,
+  deleteAdminEventDiscount,
   deleteAdminSupportAnnouncement,
   deleteAdminSupportFaq,
   loadAdminDashboard,
+  loadAdminAttendance,
+  loadAdminEventCouponIssues,
+  loadAdminEventCoupons,
+  loadAdminEventDiscounts,
+  loadAdminEvents,
   loadAdminMembers,
   loadAdminOrder,
   loadAdminOrders,
@@ -13,10 +19,17 @@ import {
   loadAdminSupportFaqs,
   loadAdminSupportInquiries,
   loadAdminSupportPolicies,
+  loadAdminTrialApplications,
   saveAdminProduct,
+  saveAdminAttendanceReward,
+  saveAdminEvent,
+  saveAdminEventCoupon,
+  saveAdminEventDiscount,
+  saveAdminTrialCampaign,
   saveAdminSupportAnnouncement,
   saveAdminSupportFaq,
   saveAdminSupportPolicy,
+  setAdminTrialApplicationStatus,
   updateAdminOrder,
   uploadAdminProductImage,
   verifyAdmin,
@@ -26,6 +39,10 @@ import {
   loadAdminProductReviews,
   setProductReviewHidden,
 } from '../review-service.js';
+import {
+  loadAttendanceRewardPolicy,
+  loadTrialCampaign,
+} from '../events-service.js';
 
 const pageStatus = document.querySelector('#admin-status');
 const adminShell = document.querySelector('#admin-shell');
@@ -92,6 +109,8 @@ let supportInquiryTotal = 0;
 let currentSupportInquiry = null;
 let supportFaqs = [];
 let supportAnnouncements = [];
+let adminEventRows = [];
+let adminEventTrialStatus = null;
 
 function showStatus(element, text, isError = false) {
   element.textContent = text;
@@ -206,6 +225,403 @@ async function loadDashboard() {
   }
 }
 
+function dateLabel(value) {
+  return value ? new Date(`${value}T00:00:00`).toLocaleDateString('ko-KR') : '설정 필요';
+}
+
+function renderAdminEvents(events) {
+  adminEventRows = events;
+  const list = document.querySelector('#admin-events-list');
+  list.replaceChildren();
+  events.forEach(event => {
+    const row = document.createElement('tr');
+    const title = document.createElement('td');
+    title.textContent = event.title;
+    const period = document.createElement('td');
+    period.textContent = `${dateLabel(event.starts_on)} ~ ${dateLabel(event.ends_on)}`;
+    const status = document.createElement('td');
+    status.textContent = event.is_open ? '진행 중'
+      : event.is_active ? '기간 외' : '비활성';
+    const count = document.createElement('td');
+    count.textContent = String(event.participation_count);
+    row.append(title, period, status, count);
+    row.addEventListener('click', () => {
+      document.querySelector('#admin-event-key').value = event.event_key;
+      document.querySelector('#admin-event-start').value = event.starts_on || '';
+      document.querySelector('#admin-event-end').value = event.ends_on || '';
+      document.querySelector('#admin-event-active').checked = event.is_active;
+    });
+    list.append(row);
+  });
+}
+
+function renderAdminEventDiscounts(discounts) {
+  const list = document.querySelector('#admin-event-discounts-list');
+  list.replaceChildren();
+  discounts.forEach(discount => {
+    const row = document.createElement('tr');
+    const id = document.createElement('td');
+    id.textContent = discount.product_id;
+    const percent = document.createElement('td');
+    percent.textContent = `${discount.discount_percent}%`;
+    const action = document.createElement('td');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'wishlist-remove';
+    remove.textContent = '삭제';
+    remove.addEventListener('click', async () => {
+      remove.disabled = true;
+      try {
+        await deleteAdminEventDiscount(client, discount.product_id);
+        showStatus(document.querySelector('#admin-event-discount-status'), '할인 설정을 삭제했습니다.');
+        await loadAdminEventManagement();
+      } catch (error) {
+        console.error('할인 설정을 삭제하지 못했습니다.', error);
+        showStatus(document.querySelector('#admin-event-discount-status'), '할인 설정을 삭제하지 못했습니다.', true);
+        remove.disabled = false;
+      }
+    });
+    action.append(remove);
+    row.append(id, percent, action);
+    list.append(row);
+  });
+}
+
+function renderAdminCouponIssues(issues) {
+  const list = document.querySelector('#admin-event-coupon-issues');
+  list.replaceChildren();
+  issues.forEach(issue => {
+    const row = document.createElement('tr');
+    [
+      issue.coupon_name,
+      issue.user_id,
+      new Date(issue.issued_at).toLocaleString('ko-KR'),
+      issue.used_at ? new Date(issue.used_at).toLocaleString('ko-KR') : '미사용',
+      issue.order_number || '-',
+    ].forEach(value => {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.append(cell);
+    });
+    list.append(row);
+  });
+}
+
+function renderAdminCoupons(coupons) {
+  const list = document.querySelector('#admin-event-coupons-list');
+  list.replaceChildren();
+  coupons.forEach(coupon => {
+    const row = document.createElement('tr');
+    const name = document.createElement('td');
+    name.textContent = coupon.name;
+    const benefit = document.createElement('td');
+    benefit.textContent = coupon.discount_type === 'percent'
+      ? `${coupon.discount_value}%${coupon.max_discount_amount
+        ? ` (최대 ${priceFormatter.format(coupon.max_discount_amount)}원)` : ''}`
+      : `${priceFormatter.format(coupon.discount_value)}원`;
+    const issues = document.createElement('td');
+    issues.textContent = `${coupon.issue_count}${coupon.issue_limit ? ` / ${coupon.issue_limit}` : ''}`;
+    const state = document.createElement('td');
+    state.textContent = coupon.is_active ? '활성' : '비활성';
+    const actions = document.createElement('td');
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'wishlist-remove';
+    edit.textContent = '수정';
+    edit.addEventListener('click', () => {
+      const form = document.querySelector('#admin-event-coupon-form');
+      form.elements.id.value = coupon.id;
+      form.elements.name.value = coupon.name;
+      form.elements.description.value = coupon.description;
+      form.elements.discountType.value = coupon.discount_type;
+      form.elements.discountValue.value = coupon.discount_value;
+      form.elements.maxDiscountAmount.value = coupon.max_discount_amount || '';
+      form.elements.minimumSubtotal.value = coupon.minimum_subtotal;
+      form.elements.issueStartsOn.value = coupon.issue_starts_on;
+      form.elements.issueEndsOn.value = coupon.issue_ends_on;
+      form.elements.useStartsOn.value = coupon.use_starts_on;
+      form.elements.useEndsOn.value = coupon.use_ends_on;
+      form.elements.issueLimit.value = coupon.issue_limit || '';
+      form.elements.isActive.checked = coupon.is_active;
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    actions.append(edit);
+    row.append(name, benefit, issues, state, actions);
+    list.append(row);
+  });
+}
+
+function renderAdminAttendance(records) {
+  const list = document.querySelector('#admin-event-attendance-list');
+  list.replaceChildren();
+  records.forEach(record => {
+    const row = document.createElement('tr');
+    const user = document.createElement('td');
+    user.textContent = record.user_id;
+    const date = document.createElement('td');
+    date.textContent = dateLabel(record.attendance_date);
+    const reward = document.createElement('td');
+    reward.textContent = record.reward_points ? `${record.reward_points}점` : '없음';
+    row.append(user, date, reward);
+    list.append(row);
+  });
+}
+
+function renderAdminTrialApplications(applications) {
+  const list = document.querySelector('#admin-event-trial-applications');
+  list.replaceChildren();
+  applications.forEach(application => {
+    const row = document.createElement('tr');
+    [
+      application.applicant_name,
+      application.phone,
+      application.email,
+      application.reason,
+    ].forEach(value => {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.append(cell);
+    });
+    const statusCell = document.createElement('td');
+    const statusLabels = {
+      submitted: '신청 완료',
+      selected: '선정',
+      not_selected: '미선정',
+      canceled: '신청 취소',
+    };
+    statusCell.textContent = statusLabels[application.status] || '확인 필요';
+    const actionCell = document.createElement('td');
+    for (const [status, label] of [['selected', '선정'], ['not_selected', '미선정']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'wishlist-remove';
+      button.textContent = label;
+      button.disabled = application.status === status;
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          await setAdminTrialApplicationStatus(client, application.id, status);
+          await loadAdminEventManagement();
+        } catch (error) {
+          console.error('체험단 신청 상태를 변경하지 못했습니다.', error);
+          showStatus(document.querySelector('#admin-event-trial-status'), '신청 상태를 변경하지 못했습니다.', true);
+          button.disabled = false;
+        }
+      });
+      actionCell.append(button);
+    }
+    row.append(statusCell, actionCell);
+    list.append(row);
+  });
+}
+
+function populateEventProductSelects(products) {
+  for (const select of [
+    document.querySelector('#admin-event-discount-product'),
+    document.querySelector('#admin-event-trial-product'),
+  ]) {
+    const previousValue = select.value;
+    select.replaceChildren();
+    products.forEach(product => {
+      const option = document.createElement('option');
+      option.value = product.id;
+      option.textContent = `${product.name} (${product.id})`;
+      select.append(option);
+    });
+    if (products.some(product => product.id === previousValue)) {
+      select.value = previousValue;
+    }
+  }
+}
+
+function fillTrialCampaign(campaign) {
+  if (!campaign) {
+    return;
+  }
+  document.querySelector('#admin-event-trial-product').value = campaign.product_id || '';
+  document.querySelector('#admin-event-trial-start').value = campaign.starts_on || '';
+  document.querySelector('#admin-event-trial-end').value = campaign.ends_on || '';
+  document.querySelector('#admin-event-trial-limit').value = campaign.participant_limit || '';
+  document.querySelector('#admin-event-trial-eligibility').value = campaign.eligibility || '';
+  document.querySelector('#admin-event-trial-activities').value = campaign.activities || '';
+  document.querySelector('#admin-event-trial-announcement').value = campaign.announcement_on || '';
+  document.querySelector('#admin-event-trial-open').checked = campaign.is_open;
+}
+
+async function loadAdminEventManagement() {
+  const status = document.querySelector('#admin-events-status');
+  showStatus(status, '이벤트 설정을 불러오는 중입니다.');
+  try {
+    const [
+      events,
+      discounts,
+      coupons,
+      couponIssues,
+      attendance,
+      rewardPoints,
+      trialCampaign,
+      trialApplications,
+      products,
+    ] = await Promise.all([
+      loadAdminEvents(client),
+      loadAdminEventDiscounts(client),
+      loadAdminEventCoupons(client),
+      loadAdminEventCouponIssues(client),
+      loadAdminAttendance(client),
+      loadAttendanceRewardPolicy(client),
+      loadTrialCampaign(client),
+      loadAdminTrialApplications(client, adminEventTrialStatus),
+      loadAdminProducts(client),
+    ]);
+    renderAdminEvents(events);
+    renderAdminEventDiscounts(discounts);
+    renderAdminCoupons(coupons);
+    renderAdminCouponIssues(couponIssues);
+    renderAdminAttendance(attendance);
+    renderAdminTrialApplications(trialApplications);
+    populateEventProductSelects(products);
+    fillTrialCampaign(trialCampaign);
+    document.querySelector('#admin-event-attendance-reward').value = rewardPoints ?? '';
+    const selectedEvent = events.find(item =>
+      item.event_key === document.querySelector('#admin-event-key').value
+    );
+    if (selectedEvent) {
+      document.querySelector('#admin-event-start').value = selectedEvent.starts_on || '';
+      document.querySelector('#admin-event-end').value = selectedEvent.ends_on || '';
+      document.querySelector('#admin-event-active').checked = selectedEvent.is_active;
+    }
+    showStatus(status, '');
+  } catch (error) {
+    console.error('관리자 이벤트 정보를 불러오지 못했습니다.', error);
+    showStatus(status, '이벤트 설정을 불러오지 못했습니다. 이벤트 마이그레이션과 관리자 권한을 확인해 주세요.', true);
+  }
+}
+
+async function saveEventSettings(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await saveAdminEvent(client, {
+      key: form.elements.eventKey.value,
+      startsOn: form.elements.startsOn.value,
+      endsOn: form.elements.endsOn.value,
+      isActive: form.elements.isActive.checked,
+    });
+    showStatus(document.querySelector('#admin-events-status'), '이벤트 설정을 저장했습니다.');
+    await loadAdminEventManagement();
+  } catch (error) {
+    console.error('이벤트 설정을 저장하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-events-status'), error.message || '이벤트 설정을 저장하지 못했습니다.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function saveEventDiscount(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await saveAdminEventDiscount(
+      client,
+      form.elements.productId.value,
+      Number(form.elements.discountPercent.value)
+    );
+    form.reset();
+    showStatus(document.querySelector('#admin-event-discount-status'), '할인 설정을 저장했습니다.');
+    await loadAdminEventManagement();
+  } catch (error) {
+    console.error('할인 설정을 저장하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-event-discount-status'), error.message || '할인 설정을 저장하지 못했습니다.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function saveEventCoupon(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const discountType = form.elements.discountType.value;
+  button.disabled = true;
+  try {
+    await saveAdminEventCoupon(client, {
+      id: form.elements.id.value || null,
+      name: form.elements.name.value.trim(),
+      description: form.elements.description.value.trim(),
+      discountType,
+      discountValue: Number(form.elements.discountValue.value),
+      maxDiscountAmount: discountType === 'percent' && form.elements.maxDiscountAmount.value
+        ? Number(form.elements.maxDiscountAmount.value)
+        : null,
+      minimumSubtotal: Number(form.elements.minimumSubtotal.value),
+      issueStartsOn: form.elements.issueStartsOn.value,
+      issueEndsOn: form.elements.issueEndsOn.value,
+      useStartsOn: form.elements.useStartsOn.value,
+      useEndsOn: form.elements.useEndsOn.value,
+      issueLimit: form.elements.issueLimit.value ? Number(form.elements.issueLimit.value) : null,
+      isActive: form.elements.isActive.checked,
+    });
+    form.reset();
+    form.elements.id.value = '';
+    form.elements.minimumSubtotal.value = '0';
+    showStatus(document.querySelector('#admin-event-coupon-status'), '쿠폰을 저장했습니다.');
+    await loadAdminEventManagement();
+  } catch (error) {
+    console.error('쿠폰을 저장하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-event-coupon-status'), error.message || '쿠폰을 저장하지 못했습니다.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function saveAttendanceReward(event) {
+  event.preventDefault();
+  const input = document.querySelector('#admin-event-attendance-reward');
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await saveAdminAttendanceReward(client, input.value ? Number(input.value) : null);
+    showStatus(document.querySelector('#admin-event-attendance-status'), '출석 보상 설정을 저장했습니다.');
+    await loadAdminEventManagement();
+  } catch (error) {
+    console.error('출석 보상을 저장하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-event-attendance-status'), error.message || '출석 보상을 저장하지 못했습니다.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function saveTrialCampaign(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await saveAdminTrialCampaign(client, {
+      productId: form.elements.productId.value || null,
+      startsOn: form.elements.startsOn.value || null,
+      endsOn: form.elements.endsOn.value || null,
+      participantLimit: form.elements.participantLimit.value
+        ? Number(form.elements.participantLimit.value) : null,
+      eligibility: form.elements.eligibility.value.trim(),
+      activities: form.elements.activities.value.trim(),
+      announcementOn: form.elements.announcementOn.value || null,
+      isOpen: form.elements.isOpen.checked,
+    });
+    showStatus(document.querySelector('#admin-event-trial-status'), '체험단 모집 설정을 저장했습니다.');
+    await loadAdminEventManagement();
+  } catch (error) {
+    console.error('체험단 모집 설정을 저장하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-event-trial-status'), error.message || '모집 정보를 저장하지 못했습니다.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function showView(viewName) {
   for (const panel of panels) {
     panel.hidden = panel.dataset.adminPanel !== viewName;
@@ -226,6 +642,8 @@ function showView(viewName) {
     void loadMembers();
   } else if (viewName === 'reviews') {
     void loadReviews();
+  } else if (viewName === 'events') {
+    void loadAdminEventManagement();
   } else if (viewName === 'support-inquiries') {
     supportInquiryDetail.hidden = true;
     void loadSupportInquiries();
@@ -1250,6 +1668,44 @@ function setupEventHandlers() {
   for (const form of document.querySelectorAll('.admin-support-policy-form')) {
     form.addEventListener('submit', event => void saveSupportPolicy(event));
   }
+
+  document.querySelector('#admin-events-refresh')
+    .addEventListener('click', () => void loadAdminEventManagement());
+  document.querySelector('#admin-event-key').addEventListener('change', event => {
+    const selected = adminEventRows.find(item => item.event_key === event.currentTarget.value);
+    if (selected) {
+      document.querySelector('#admin-event-start').value = selected.starts_on || '';
+      document.querySelector('#admin-event-end').value = selected.ends_on || '';
+      document.querySelector('#admin-event-active').checked = selected.is_active;
+    }
+  });
+  document.querySelector('#admin-event-form')
+    .addEventListener('submit', event => void saveEventSettings(event));
+  document.querySelector('#admin-event-discount-form')
+    .addEventListener('submit', event => void saveEventDiscount(event));
+  document.querySelector('#admin-event-coupon-form')
+    .addEventListener('submit', event => void saveEventCoupon(event));
+  document.querySelector('#admin-event-coupon-reset').addEventListener('click', () => {
+    const form = document.querySelector('#admin-event-coupon-form');
+    form.reset();
+    form.elements.id.value = '';
+    form.elements.minimumSubtotal.value = '0';
+    showStatus(document.querySelector('#admin-event-coupon-status'), '');
+  });
+  document.querySelector('#admin-event-attendance-form')
+    .addEventListener('submit', event => void saveAttendanceReward(event));
+  document.querySelector('#admin-event-trial-form')
+    .addEventListener('submit', event => void saveTrialCampaign(event));
+  document.querySelector('#admin-event-trial-filter').addEventListener('submit', event => {
+    event.preventDefault();
+    adminEventTrialStatus = document.querySelector('#admin-event-trial-status-filter').value || null;
+    void loadAdminTrialApplications(client, adminEventTrialStatus)
+      .then(renderAdminTrialApplications)
+      .catch(error => {
+        console.error('체험단 신청을 조회하지 못했습니다.', error);
+        showStatus(document.querySelector('#admin-event-trial-status'), '신청 내역을 조회하지 못했습니다.', true);
+      });
+  });
 }
 
 async function initializeAdminPage() {

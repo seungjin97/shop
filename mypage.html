@@ -31,6 +31,9 @@
           <button type="button" data-panel="wishlist" aria-pressed="false">찜한 상품</button>
           <button type="button" data-panel="reviews" aria-pressed="false">작성한 리뷰</button>
           <button type="button" data-panel="addresses" aria-pressed="false">배송지 관리</button>
+          <button type="button" data-panel="coupons" aria-pressed="false">내 쿠폰함</button>
+          <button type="button" data-panel="attendance" aria-pressed="false">출석 기록</button>
+          <button type="button" data-panel="trials" aria-pressed="false">체험단 신청내역</button>
           <button type="button" id="mypage-logout">로그아웃</button>
         </nav>
       </aside>
@@ -103,6 +106,29 @@
           </form>
           <ul id="delivery-address-list" class="delivery-address-list"></ul>
           <p id="delivery-address-empty" class="mypage-empty" hidden>등록된 배송지가 없습니다.</p>
+        </section>
+        <section class="mypage-panel" data-panel-content="coupons" aria-labelledby="mypage-coupons-title" hidden>
+          <h2 id="mypage-coupons-title">내 쿠폰함</h2>
+          <p id="mypage-coupons-status" class="auth-message" role="status" aria-live="polite"></p>
+          <ul id="mypage-coupons-list" class="event-history-list"></ul>
+          <p id="mypage-coupons-empty" class="mypage-empty" hidden>발급받은 쿠폰이 없습니다.</p>
+        </section>
+        <section class="mypage-panel" data-panel-content="attendance" aria-labelledby="mypage-attendance-title" hidden>
+          <h2 id="mypage-attendance-title">출석 기록</h2>
+          <p id="mypage-attendance-status" class="auth-message" role="status" aria-live="polite"></p>
+          <dl class="profile-overview">
+            <div><dt>이번 달 출석</dt><dd id="mypage-attendance-total">-</dd></div>
+            <div><dt>누적 출석</dt><dd id="mypage-attendance-all-time">-</dd></div>
+            <div><dt>연속 출석</dt><dd id="mypage-attendance-streak">-</dd></div>
+            <div><dt>받은 보상</dt><dd id="mypage-attendance-rewards">-</dd></div>
+          </dl>
+          <ul id="mypage-attendance-list" class="event-history-list"></ul>
+        </section>
+        <section class="mypage-panel" data-panel-content="trials" aria-labelledby="mypage-trials-title" hidden>
+          <h2 id="mypage-trials-title">체험단 신청내역</h2>
+          <p id="mypage-trials-status" class="auth-message" role="status" aria-live="polite"></p>
+          <ul id="mypage-trials-list" class="event-history-list"></ul>
+          <p id="mypage-trials-empty" class="mypage-empty" hidden>체험단 신청 내역이 없습니다.</p>
         </section>
       </div>
     </main>

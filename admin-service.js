@@ -190,7 +190,125 @@ export async function loadAdminSupportPolicies(client) {
 export async function saveAdminSupportPolicy(client, policy) {
   return callAdminRpc(client, 'support_admin_save_policy', {
     p_policy_type: policy.type,
-    p_content: policy.content,
+    p_details: policy.details,
     p_is_published: policy.isPublished,
+  });
+}
+
+export async function loadAdminEvents(client) {
+  const events = await callAdminRpc(client, 'admin_event_overview');
+  if (!Array.isArray(events)) {
+    throw new Error('관리자 이벤트 목록 응답 형식이 올바르지 않습니다.');
+  }
+  return events;
+}
+
+export async function saveAdminEvent(client, event) {
+  return callAdminRpc(client, 'admin_save_event', {
+    p_event_key: event.key,
+    p_starts_on: event.startsOn,
+    p_ends_on: event.endsOn,
+    p_is_active: event.isActive,
+  });
+}
+
+export async function loadAdminEventDiscounts(client) {
+  const discounts = await callAdminRpc(client, 'admin_event_discount_list');
+  if (!Array.isArray(discounts)) {
+    throw new Error('할인 상품 목록 응답 형식이 올바르지 않습니다.');
+  }
+  return discounts;
+}
+
+export async function saveAdminEventDiscount(client, productId, percent) {
+  return callAdminRpc(client, 'admin_save_event_discount', {
+    p_product_id: productId,
+    p_discount_percent: percent,
+  });
+}
+
+export async function deleteAdminEventDiscount(client, productId) {
+  return callAdminRpc(client, 'admin_delete_event_discount', {
+    p_product_id: productId,
+  });
+}
+
+export async function loadAdminEventCoupons(client) {
+  const coupons = await callAdminRpc(client, 'admin_event_coupon_list');
+  if (!Array.isArray(coupons)) {
+    throw new Error('관리자 쿠폰 목록 응답 형식이 올바르지 않습니다.');
+  }
+  return coupons;
+}
+
+export async function loadAdminEventCouponIssues(client, couponId = null) {
+  const issues = await callAdminRpc(client, 'admin_event_coupon_issues', {
+    p_coupon_id: couponId,
+  });
+  if (!Array.isArray(issues)) {
+    throw new Error('쿠폰 발급 내역 응답 형식이 올바르지 않습니다.');
+  }
+  return issues;
+}
+
+export async function loadAdminAttendance(client) {
+  const records = await callAdminRpc(client, 'admin_event_attendance_list');
+  if (!Array.isArray(records)) {
+    throw new Error('출석 기록 응답 형식이 올바르지 않습니다.');
+  }
+  return records;
+}
+
+export async function saveAdminEventCoupon(client, coupon) {
+  return callAdminRpc(client, 'admin_save_event_coupon', {
+    p_id: coupon.id,
+    p_name: coupon.name,
+    p_description: coupon.description,
+    p_discount_type: coupon.discountType,
+    p_discount_value: coupon.discountValue,
+    p_max_discount_amount: coupon.maxDiscountAmount,
+    p_minimum_subtotal: coupon.minimumSubtotal,
+    p_issue_starts_on: coupon.issueStartsOn,
+    p_issue_ends_on: coupon.issueEndsOn,
+    p_use_starts_on: coupon.useStartsOn,
+    p_use_ends_on: coupon.useEndsOn,
+    p_issue_limit: coupon.issueLimit,
+    p_is_active: coupon.isActive,
+  });
+}
+
+export async function saveAdminAttendanceReward(client, rewardPoints) {
+  return callAdminRpc(client, 'admin_save_attendance_reward', {
+    p_reward_points: rewardPoints,
+  });
+}
+
+export async function saveAdminTrialCampaign(client, campaign) {
+  return callAdminRpc(client, 'admin_save_trial_campaign', {
+    p_product_id: campaign.productId,
+    p_starts_on: campaign.startsOn,
+    p_ends_on: campaign.endsOn,
+    p_participant_limit: campaign.participantLimit,
+    p_eligibility: campaign.eligibility,
+    p_activities: campaign.activities,
+    p_announcement_on: campaign.announcementOn,
+    p_is_open: campaign.isOpen,
+  });
+}
+
+export async function loadAdminTrialApplications(client, status = null) {
+  const applications = await callAdminRpc(client, 'admin_event_trial_applications', {
+    p_status: status,
+  });
+  if (!Array.isArray(applications)) {
+    throw new Error('체험단 신청 목록 응답 형식이 올바르지 않습니다.');
+  }
+  return applications;
+}
+
+export async function setAdminTrialApplicationStatus(client, applicationId, status) {
+  return callAdminRpc(client, 'admin_set_trial_application_status', {
+    p_id: applicationId,
+    p_status: status,
   });
 }

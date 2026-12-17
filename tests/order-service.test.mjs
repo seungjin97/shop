@@ -23,6 +23,8 @@ test('주문서는 판매 가능한 DB 상품의 가격과 재고 상태를 사�
                   product_id: 'P01',
                   product_name: '머그컵',
                   unit_price: 12000,
+                  sale_price: 12000,
+                  discount_percent: null,
                   image_path: './images/mug_photo.png',
                   stock_configured: true,
                   in_stock: true,
@@ -40,6 +42,8 @@ test('주문서는 판매 가능한 DB 상품의 가격과 재고 상태를 사�
     id: 'P01',
     name: '머그컵',
     price: 12000,
+    salePrice: 12000,
+    discountPercent: null,
     imagePath: './images/mug_photo.png',
     stockConfigured: true,
     isAvailable: true,
@@ -81,6 +85,33 @@ test('주문 생성은 가격을 보내지 않고 상품 ID와 수량만 서버�
     id: 'order-1',
     orderNumber: 'BS20261217120000-1',
   });
+});
+
+test('쿠폰 주문은 쿠폰 발급 ID를 함께 보내고 가격은 전송하지 않음', async () => {
+  let rpcCall;
+  const client = {
+    async rpc(name, params) {
+      rpcCall = { name, params };
+      return {
+        data: [{ order_id: 'order-coupon', order_number: 'BS-COUPON' }],
+        error: null,
+      };
+    },
+  };
+  await createOrder(client, {
+    ordererName: '바람회원',
+    ordererPhone: '010-1234-5678',
+    recipientName: '받는 사람',
+    recipientPhone: '010-9876-5432',
+    postalCode: '12345',
+    address: '서울시 바람구',
+    addressDetail: '',
+    deliveryRequest: '',
+  }, [{ productId: 'P01', quantity: 1 }], 'coupon-issue-1');
+
+  assert.equal(rpcCall.name, 'create_order_with_coupon');
+  assert.equal(rpcCall.params.p_coupon_issue_id, 'coupon-issue-1');
+  assert.equal('p_total_amount' in rpcCall.params, false);
 });
 
 test('주문 목록은 최신 주문부터 읽고 데이터베이스 오류를 전달', async () => {

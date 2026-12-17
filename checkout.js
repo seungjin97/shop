@@ -8,6 +8,7 @@ import {
 } from './cart.js';
 import { loadCart, saveCart } from './storage.js';
 import { createOrder, loadOrderCatalog } from './order-service.js';
+import { loadMyEventCoupons, previewEventCouponDiscount } from './events-service.js';
 
 const checkoutStatus = document.querySelector('#checkout-status');
 const checkoutPanel = document.querySelector('#checkout-panel');
@@ -25,16 +26,27 @@ const address = document.querySelector('#recipient-address');
 const addressDetail = document.querySelector('#recipient-address-detail');
 const deliveryRequest = document.querySelector('#delivery-request');
 const policyNote = document.querySelector('#checkout-policy-note');
+const couponSelect = document.querySelector('#checkout-coupon');
+const couponStatus = document.querySelector('#checkout-coupon-status');
 const priceFormatter = new Intl.NumberFormat('ko-KR');
 
 let client = null;
 let cart = [];
 let products = [];
 let isDirectPurchase = false;
+let selectedCouponIssueId = null;
+let couponDiscount = 0;
+let couponValidationError = false;
+let couponRequest = 0;
 
 function showStatus(text, isError = false) {
   checkoutStatus.textContent = text;
   checkoutStatus.classList.toggle('is-error', isError);
+}
+
+function setElementStatus(element, text, isError = false) {
+  element.textContent = text;
+  element.classList.toggle('is-error', isError);
 }
 
 function showLoginRequired() {
@@ -58,10 +70,73 @@ function updateOrderAmounts() {
     `${priceFormatter.format(totals.subtotal)}원`;
   document.querySelector('#checkout-shipping').textContent =
     `${priceFormatter.format(totals.shipping)}원`;
+  const discount = totals.discount + couponDiscount;
   document.querySelector('#checkout-discount').textContent =
-    `${priceFormatter.format(totals.discount)}원`;
+    `${priceFormatter.format(discount)}원`;
   document.querySelector('#checkout-total').textContent =
-    `${priceFormatter.format(totals.payable)}원`;
+    `${priceFormatter.format(totals.subtotal - discount + totals.shipping)}원`;
+}
+
+async function updateSelectedCoupon() {
+  const request = ++couponRequest;
+  selectedCouponIssueId = couponSelect.value || null;
+  couponDiscount = 0;
+  couponValidationError = false;
+  if (!selectedCouponIssueId) {
+    setElementStatus(couponStatus, '');
+    updateOrderAmounts();
+    return;
+  }
+  couponSelect.disabled = true;
+  setElementStatus(couponStatus, '쿠폰 적용 금액을 확인하고 있습니다.');
+  try {
+    const totals = summarize(cart, products);
+    couponDiscount = await previewEventCouponDiscount(
+      client,
+      selectedCouponIssueId,
+      Math.max(0, totals.subtotal - totals.discount)
+    );
+    if (request !== couponRequest) {
+      return;
+    }
+    setElementStatus(couponStatus, `쿠폰 할인 ${priceFormatter.format(couponDiscount)}원을 적용합니다.`);
+  } catch (error) {
+    if (request !== couponRequest) {
+      return;
+    }
+    couponValidationError = true;
+    setElementStatus(couponStatus, error.message || '쿠폰을 적용할 수 없습니다.', true);
+  } finally {
+    if (request === couponRequest) {
+      couponSelect.disabled = false;
+      updateOrderAmounts();
+    }
+  }
+}
+
+async function loadCheckoutCoupons() {
+  couponSelect.disabled = true;
+  try {
+    const coupons = await loadMyEventCoupons(client);
+    coupons
+      .filter(coupon => coupon.is_usable)
+      .forEach(coupon => {
+        const option = document.createElement('option');
+        option.value = coupon.issue_id;
+        const benefit = coupon.discount_type === 'percent'
+          ? `${coupon.discount_value}% 할인`
+          : `${priceFormatter.format(coupon.discount_value)}원 할인`;
+        option.textContent = `${coupon.name} · ${benefit} · ${coupon.use_ends_on}까지`;
+        couponSelect.append(option);
+      });
+    couponSelect.disabled = false;
+    if (!coupons.some(coupon => coupon.is_usable)) {
+      setElementStatus(couponStatus, '현재 사용할 수 있는 쿠폰이 없습니다.');
+    }
+  } catch (error) {
+    console.error('내 쿠폰을 불러오지 못했습니다.', error);
+    setElementStatus(couponStatus, '쿠폰 기능은 이벤트 데이터베이스 설정 후 사용할 수 있습니다.', true);
+  }
 }
 
 function renderOrderItems() {
@@ -86,7 +161,12 @@ function renderOrderItems() {
     const name = document.createElement('strong');
     name.textContent = line.name;
     const unitPrice = document.createElement('p');
-    unitPrice.textContent = `${priceFormatter.format(line.price)}원`;
+    const salePrice = Number.isInteger(product.salePrice)
+      ? Math.min(line.price, product.salePrice)
+      : line.price;
+    unitPrice.textContent = salePrice < line.price
+      ? `${priceFormatter.format(line.price)}원 → ${priceFormatter.format(salePrice)}원`
+      : `${priceFormatter.format(line.price)}원`;
     details.append(name, unitPrice);
 
     const quantityLabel = document.createElement('label');
@@ -160,7 +240,7 @@ function loadSelectedItems() {
 
 async function initializeCheckout() {
   policyNote.textContent =
-    `현재 장바구니 정책: ${priceFormatter.format(FREE_SHIPPING_MIN)}원 이상 무료 배송, 미만 ${priceFormatter.format(SHIPPING_FEE)}원. 할인은 적용되지 않습니다.`;
+    `현재 장바구니 정책: ${priceFormatter.format(FREE_SHIPPING_MIN)}원 이상 무료 배송, 미만 ${priceFormatter.format(SHIPPING_FEE)}원. 이벤트 및 쿠폰 할인은 서버에서 확인합니다.`;
 
   if (!isSupabaseConfigured()) {
     showStatus('주문을 저장하려면 README의 Supabase 설정과 주문 데이터베이스 마이그레이션을 먼저 완료해 주세요.', true);
@@ -214,6 +294,7 @@ async function initializeCheckout() {
     populateOrderer(userData.user);
     renderOrderItems();
     checkoutPanel.hidden = false;
+    await loadCheckoutCoupons();
     showStatus(warning || '');
     if (!userData.user.email) {
       showStatus('주문자 이메일을 확인할 수 없습니다. 계정 설정을 확인해 주세요.', true);
@@ -227,6 +308,14 @@ async function initializeCheckout() {
 
 checkoutForm.addEventListener('submit', async event => {
   event.preventDefault();
+  if (selectedCouponIssueId && couponSelect.disabled) {
+    setElementStatus(submitStatus, '쿠폰 적용 금액을 확인한 뒤 주문해 주세요.', true);
+    return;
+  }
+  if (couponValidationError) {
+    setElementStatus(submitStatus, '선택한 쿠폰을 확인할 수 없습니다. 다른 쿠폰을 선택하거나 쿠폰 적용을 해제해 주세요.', true);
+    return;
+  }
   if (!checkoutForm.reportValidity()) {
     return;
   }
@@ -244,7 +333,7 @@ checkoutForm.addEventListener('submit', async event => {
       address: address.value.trim(),
       addressDetail: addressDetail.value.trim(),
       deliveryRequest: deliveryRequest.value.trim(),
-    }, cart);
+    }, cart, selectedCouponIssueId);
 
     let cartCleanupFailed = false;
     if (!isDirectPurchase) {
@@ -268,5 +357,7 @@ checkoutForm.addEventListener('submit', async event => {
     submitButton.disabled = false;
   }
 });
+
+couponSelect.addEventListener('change', () => void updateSelectedCoupon());
 
 initializeCheckout();

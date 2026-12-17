@@ -78,8 +78,15 @@ export function shippingFee(subtotal) {
 }
 
 export function summarize(cart, products) {
-  const subtotal = total(toLines(cart, products));
-  const discount = 0;
+  const lines = toLines(cart, products);
+  const subtotal = total(lines);
+  const discount = cart.reduce((amount, item) => {
+    const product = products.find(candidate => candidate.id === item.productId);
+    const salePrice = Number.isInteger(product?.salePrice)
+      ? Math.min(product.price, product.salePrice)
+      : product.price;
+    return amount + Math.max(0, product.price - salePrice) * item.quantity;
+  }, 0);
   const shipping = shippingFee(subtotal);
 
   return {

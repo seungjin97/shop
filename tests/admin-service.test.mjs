@@ -3,15 +3,21 @@ import assert from 'node:assert/strict';
 import {
   answerAdminSupportInquiry,
   deleteAdminProduct,
+  deleteAdminEventDiscount,
   deleteAdminSupportAnnouncement,
   deleteAdminSupportFaq,
   loadAdminDashboard,
+  loadAdminAttendance,
+  loadAdminEventCouponIssues,
+  loadAdminEvents,
   loadAdminMembers,
   loadAdminSupportAnnouncements,
   loadAdminSupportFaqs,
   loadAdminSupportInquiries,
   loadAdminSupportPolicies,
   saveAdminProduct,
+  saveAdminEvent,
+  saveAdminEventDiscount,
   saveAdminSupportAnnouncement,
   saveAdminSupportFaq,
   saveAdminSupportPolicy,
@@ -115,6 +121,7 @@ test('고객센터 관리자 작업은 서버 권한 확인 RPC를 사용', asyn
     displayOrder: 1,
     isPublished: true,
   });
+
   await deleteAdminSupportFaq(client, 1);
   await loadAdminSupportAnnouncements(client);
   await saveAdminSupportAnnouncement(client, {
@@ -158,4 +165,50 @@ test('고객센터 관리자 작업은 서버 권한 확인 RPC를 사용', asyn
     p_display_order: 1,
     p_is_published: true,
   });
+  assert.deepEqual(calls[9].params, {
+    p_policy_type: 'shipping',
+    p_details: { method: '정책', fee: '정책' },
+    p_is_published: false,
+  });
+});
+
+test('이벤트 관리자 작업은 서버 검증 RPC로만 값을 전달', async () => {
+  const calls = [];
+  const client = {
+    async rpc(name, params) {
+      calls.push({ name, params });
+      return { data: [], error: null };
+    },
+  };
+  await loadAdminEvents(client);
+  await saveAdminEvent(client, {
+    key: 'discount',
+    startsOn: '2026-12-01',
+    endsOn: '2026-12-31',
+    isActive: true,
+  });
+  await saveAdminEventDiscount(client, 'P01', 15);
+  await deleteAdminEventDiscount(client, 'P01');
+  await loadAdminAttendance(client);
+  await loadAdminEventCouponIssues(client);
+
+  assert.deepEqual(calls, [
+    { name: 'admin_event_overview', params: {} },
+    {
+      name: 'admin_save_event',
+      params: {
+        p_event_key: 'discount',
+        p_starts_on: '2026-12-01',
+        p_ends_on: '2026-12-31',
+        p_is_active: true,
+      },
+    },
+    {
+      name: 'admin_save_event_discount',
+      params: { p_product_id: 'P01', p_discount_percent: 15 },
+    },
+    { name: 'admin_delete_event_discount', params: { p_product_id: 'P01' } },
+    { name: 'admin_event_attendance_list', params: {} },
+    { name: 'admin_event_coupon_issues', params: { p_coupon_id: null } },
+  ]);
 });

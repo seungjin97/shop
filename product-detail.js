@@ -46,7 +46,19 @@ function showProduct(product) {
   image.alt = product.name;
   productIdLabel.textContent = product.id;
   name.textContent = product.name;
-  price.textContent = `${priceFormatter.format(product.price)}원`;
+  price.replaceChildren();
+  if (Number.isInteger(product.salePrice) && product.salePrice < product.price) {
+    const originalPrice = document.createElement('del');
+    originalPrice.textContent = `${priceFormatter.format(product.price)}원`;
+    const salePrice = document.createElement('strong');
+    salePrice.textContent = `${priceFormatter.format(product.salePrice)}원`;
+    const badge = document.createElement('span');
+    badge.className = 'event-discount-badge';
+    badge.textContent = `${product.discountPercent}% 할인`;
+    price.append(originalPrice, salePrice, badge);
+  } else {
+    price.textContent = `${priceFormatter.format(product.price)}원`;
+  }
   if (!product.stockTracked) {
     inventory.textContent = '';
   } else if (!product.stockConfigured) {

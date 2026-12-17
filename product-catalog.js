@@ -6,6 +6,8 @@ function mapDatabaseProduct(product) {
     id: product.product_id,
     name: product.product_name,
     price: product.unit_price,
+    salePrice: product.sale_price ?? product.unit_price,
+    discountPercent: product.discount_percent ?? null,
     imagePath: product.image_path,
     stockConfigured: product.stock_configured,
     isAvailable: product.in_stock,
@@ -27,6 +29,8 @@ async function loadStaticProducts() {
     .filter(product => Number.isInteger(product?.price) && product.price >= 0)
     .map(product => ({
       ...product,
+      salePrice: product.price,
+      discountPercent: null,
       imagePath: productArt[product.id]?.image || '',
       stockConfigured: false,
       isAvailable: true,
@@ -45,7 +49,7 @@ export async function loadProducts() {
   }
   const { data, error } = await client
     .from('store_products')
-    .select('product_id,product_name,unit_price,image_path,stock_configured,in_stock')
+    .select('product_id,product_name,unit_price,image_path,stock_configured,in_stock,sale_active,sale_price,discount_percent')
     .order('product_name', { ascending: true });
 
   if (error) {

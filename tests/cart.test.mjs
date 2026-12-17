@@ -92,3 +92,17 @@ test('주문 상품별 합계는 기준 상품 가격과 수량으로 계산', (
     [{ productId: 'P01', name: '머그컵', price: 12000, qty: 2, lineTotal: 24000 }]
   );
 });
+
+test('이벤트 할인은 기준 상품 합계에서 할인되고 배송비 경계는 유지', () => {
+  const saleProducts = [
+    { id: 'P01', name: '머그컵', price: 12000, salePrice: 10000 },
+    { id: 'P03', name: '노트', price: 5000, salePrice: 5000 },
+  ];
+  assert.deepEqual(
+    summarize([
+      { productId: 'P01', quantity: 2 },
+      { productId: 'P03', quantity: 1 },
+    ], saleProducts),
+    { subtotal: 29000, discount: 4000, shipping: 3000, payable: 28000 }
+  );
+});

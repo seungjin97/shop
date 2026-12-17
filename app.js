@@ -54,7 +54,18 @@ function createProductCard(product, onAdd, onWishlistToggle, isWishlisted, isPen
 
   const price = document.createElement('p');
   price.className = 'product-price';
-  price.textContent = `${priceFormatter.format(product.price)}원`;
+  if (Number.isInteger(product.salePrice) && product.salePrice < product.price) {
+    const originalPrice = document.createElement('del');
+    originalPrice.textContent = `${priceFormatter.format(product.price)}원`;
+    const salePrice = document.createElement('strong');
+    salePrice.textContent = `${priceFormatter.format(product.salePrice)}원`;
+    const discount = document.createElement('span');
+    discount.className = 'event-discount-badge';
+    discount.textContent = `${product.discountPercent}% 할인`;
+    price.append(originalPrice, salePrice, discount);
+  } else {
+    price.textContent = `${priceFormatter.format(product.price)}원`;
+  }
 
   const stockStatus = document.createElement('p');
   stockStatus.className = 'product-stock-status';
@@ -292,7 +303,7 @@ async function showProducts() {
         return;
       }
 
-      summary.textContent = `소계 ${priceFormatter.format(totals.subtotal)}원 · 배송비 ${priceFormatter.format(totals.shipping)}원 · 합계 ${priceFormatter.format(totals.payable)}원`;
+      summary.textContent = `소계 ${priceFormatter.format(totals.subtotal)}원 · 할인 ${priceFormatter.format(totals.discount)}원 · 배송비 ${priceFormatter.format(totals.shipping)}원 · 합계 ${priceFormatter.format(totals.payable)}원`;
       for (const item of state.cart) {
         const product = originalProducts.find(candidate => candidate.id === item.productId);
         if (!product) {
@@ -301,7 +312,12 @@ async function showProducts() {
 
         const row = document.createElement('li');
         const details = document.createElement('span');
-        details.textContent = `${product.name} - ${priceFormatter.format(product.price)}원`;
+        const salePrice = Number.isInteger(product.salePrice)
+          ? Math.min(product.price, product.salePrice)
+          : product.price;
+        details.textContent = salePrice < product.price
+          ? `${product.name} - ${priceFormatter.format(product.price)}원 → ${priceFormatter.format(salePrice)}원`
+          : `${product.name} - ${priceFormatter.format(product.price)}원`;
 
         const label = document.createElement('label');
         const quantityInput = document.createElement('input');

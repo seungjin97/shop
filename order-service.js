@@ -32,7 +32,7 @@ const ORDER_COLUMNS = [
 export async function loadOrderCatalog(client) {
   const { data, error } = await client
     .from('store_products')
-    .select('product_id,product_name,unit_price,image_path,stock_configured,in_stock')
+    .select('product_id,product_name,unit_price,image_path,stock_configured,in_stock,sale_active,sale_price,discount_percent')
     .order('product_name', { ascending: true });
 
   if (error) {
@@ -43,6 +43,8 @@ export async function loadOrderCatalog(client) {
     id: product.product_id,
     name: product.product_name,
     price: product.unit_price,
+    salePrice: product.sale_price ?? product.unit_price,
+    discountPercent: product.discount_percent ?? null,
     imagePath: product.image_path,
     stockConfigured: product.stock_configured,
     isAvailable: product.in_stock,
@@ -50,8 +52,8 @@ export async function loadOrderCatalog(client) {
   }));
 }
 
-export async function createOrder(client, details, items) {
-  const { data, error } = await client.rpc('create_order', {
+export async function createOrder(client, details, items, couponIssueId = null) {
+  const orderDetails = {
     p_orderer_name: details.ordererName,
     p_orderer_phone: details.ordererPhone,
     p_recipient_name: details.recipientName,
@@ -64,7 +66,13 @@ export async function createOrder(client, details, items) {
       productId: item.productId,
       quantity: item.quantity,
     })),
-  });
+  };
+  const { data, error } = couponIssueId
+    ? await client.rpc('create_order_with_coupon', {
+      ...orderDetails,
+      p_coupon_issue_id: couponIssueId,
+    })
+    : await client.rpc('create_order', orderDetails);
 
   if (error) {
     throw error;

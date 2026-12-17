@@ -30,6 +30,7 @@
           <button type="button" data-admin-view="orders" aria-pressed="false">주문 관리</button>
           <button type="button" data-admin-view="members" aria-pressed="false">회원 관리</button>
           <button type="button" data-admin-view="reviews" aria-pressed="false">리뷰 관리</button>
+          <button type="button" data-admin-view="events" aria-pressed="false">이벤트 관리</button>
           <button type="button" data-admin-view="support-inquiries" aria-pressed="false">문의 관리</button>
           <button type="button" data-admin-view="support-faqs" aria-pressed="false">FAQ 관리</button>
           <button type="button" data-admin-view="support-announcements" aria-pressed="false">공지사항 관리</button>
@@ -400,6 +401,171 @@
             </label>
             <button class="auth-submit" type="submit">교환·환불 정책 저장</button>
           </form>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="events" aria-labelledby="admin-events-title" hidden>
+          <div class="admin-heading">
+            <div><p class="auth-eyebrow">EVENT MANAGEMENT</p><h2 id="admin-events-title">이벤트 관리</h2></div>
+            <button id="admin-events-refresh" class="wishlist-remove" type="button">새로고침</button>
+          </div>
+          <p id="admin-events-status" class="auth-message" role="status" aria-live="polite"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>이벤트</th><th>기간</th><th>상태</th><th>기록/설정 수</th></tr></thead>
+              <tbody id="admin-events-list"></tbody>
+            </table>
+          </div>
+          <form id="admin-event-form" class="admin-support-form">
+            <h3>이벤트 기간 및 공개 설정</h3>
+            <label for="admin-event-key">이벤트</label>
+            <select id="admin-event-key" name="eventKey">
+              <option value="discount">할인 이벤트</option>
+              <option value="coupon">쿠폰 이벤트</option>
+              <option value="attendance">출석 체크</option>
+              <option value="trial">체험단 모집</option>
+            </select>
+            <label for="admin-event-start">시작일</label>
+            <input id="admin-event-start" name="startsOn" type="date" required>
+            <label for="admin-event-end">종료일</label>
+            <input id="admin-event-end" name="endsOn" type="date" required>
+            <label class="admin-checkbox-label" for="admin-event-active">
+              <input id="admin-event-active" name="isActive" type="checkbox">
+              이벤트 활성화
+            </label>
+            <button class="auth-submit" type="submit">이벤트 설정 저장</button>
+          </form>
+
+          <section class="admin-event-subsection" aria-labelledby="admin-event-discounts-title">
+            <h3 id="admin-event-discounts-title">할인 상품 설정</h3>
+            <p>할인율과 기간은 관리자가 직접 설정합니다. 설정한 기간 외에는 기존 상품 가격을 사용합니다.</p>
+            <form id="admin-event-discount-form" class="admin-search-form">
+              <label for="admin-event-discount-product">상품</label>
+              <select id="admin-event-discount-product" name="productId" required></select>
+              <label for="admin-event-discount-percent">할인율 (%)</label>
+              <input id="admin-event-discount-percent" name="discountPercent" type="number" min="1" max="99" step="1" required>
+              <button class="auth-submit" type="submit">할인 설정</button>
+            </form>
+            <p id="admin-event-discount-status" class="auth-message" role="status" aria-live="polite"></p>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>상품 ID</th><th>할인율</th><th>관리</th></tr></thead>
+                <tbody id="admin-event-discounts-list"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="admin-event-subsection" aria-labelledby="admin-event-coupons-title">
+            <h3 id="admin-event-coupons-title">쿠폰 설정</h3>
+            <form id="admin-event-coupon-form" class="admin-support-form">
+              <input id="admin-event-coupon-id" name="id" type="hidden">
+              <label for="admin-event-coupon-name">쿠폰 이름</label>
+              <input id="admin-event-coupon-name" name="name" type="text" maxlength="120" required>
+              <label for="admin-event-coupon-description">설명</label>
+              <textarea id="admin-event-coupon-description" name="description" rows="2" maxlength="500"></textarea>
+              <label for="admin-event-coupon-type">할인 방식</label>
+              <select id="admin-event-coupon-type" name="discountType">
+                <option value="amount">금액 할인</option>
+                <option value="percent">비율 할인</option>
+              </select>
+              <label for="admin-event-coupon-value">할인 금액 또는 비율</label>
+              <input id="admin-event-coupon-value" name="discountValue" type="number" min="1" step="1" required>
+              <label for="admin-event-coupon-max">비율 할인 최대 금액 (선택)</label>
+              <input id="admin-event-coupon-max" name="maxDiscountAmount" type="number" min="1" step="1">
+              <label for="admin-event-coupon-minimum">최소 주문 금액</label>
+              <input id="admin-event-coupon-minimum" name="minimumSubtotal" type="number" min="0" step="1" value="0" required>
+              <label for="admin-event-coupon-issue-start">발급 시작일</label>
+              <input id="admin-event-coupon-issue-start" name="issueStartsOn" type="date" required>
+              <label for="admin-event-coupon-issue-end">발급 종료일</label>
+              <input id="admin-event-coupon-issue-end" name="issueEndsOn" type="date" required>
+              <label for="admin-event-coupon-use-start">사용 시작일</label>
+              <input id="admin-event-coupon-use-start" name="useStartsOn" type="date" required>
+              <label for="admin-event-coupon-use-end">사용 종료일</label>
+              <input id="admin-event-coupon-use-end" name="useEndsOn" type="date" required>
+              <label for="admin-event-coupon-limit">발급 수량 제한 (선택)</label>
+              <input id="admin-event-coupon-limit" name="issueLimit" type="number" min="1" step="1">
+              <label class="admin-checkbox-label" for="admin-event-coupon-active">
+                <input id="admin-event-coupon-active" name="isActive" type="checkbox">
+                쿠폰 활성화
+              </label>
+              <div class="admin-form-actions">
+                <button class="auth-submit" type="submit">쿠폰 저장</button>
+                <button id="admin-event-coupon-reset" class="wishlist-remove" type="button">새 쿠폰 작성</button>
+              </div>
+            </form>
+            <p id="admin-event-coupon-status" class="auth-message" role="status" aria-live="polite"></p>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>쿠폰</th><th>혜택</th><th>발급 수</th><th>상태</th><th>관리</th></tr></thead>
+                <tbody id="admin-event-coupons-list"></tbody>
+              </table>
+            </div>
+            <h4>회원별 쿠폰 발급 내역</h4>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>쿠폰</th><th>회원 ID</th><th>발급일</th><th>사용일</th><th>주문번호</th></tr></thead>
+                <tbody id="admin-event-coupon-issues"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="admin-event-subsection" aria-labelledby="admin-event-attendance-title">
+            <h3 id="admin-event-attendance-title">출석 보상 설정 및 기록</h3>
+            <form id="admin-event-attendance-form" class="admin-search-form">
+              <label for="admin-event-attendance-reward">1회 출석 보상 포인트 (비우면 미설정)</label>
+              <input id="admin-event-attendance-reward" type="number" min="1" step="1">
+              <button class="auth-submit" type="submit">보상 설정 저장</button>
+            </form>
+            <p id="admin-event-attendance-status" class="auth-message" role="status" aria-live="polite"></p>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>회원 ID</th><th>출석일</th><th>보상</th></tr></thead>
+                <tbody id="admin-event-attendance-list"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="admin-event-subsection" aria-labelledby="admin-event-trial-title">
+            <h3 id="admin-event-trial-title">체험단 모집 설정</h3>
+            <form id="admin-event-trial-form" class="admin-support-form">
+              <label for="admin-event-trial-product">모집 상품</label>
+              <select id="admin-event-trial-product" name="productId" required></select>
+              <label for="admin-event-trial-start">모집 시작일</label>
+              <input id="admin-event-trial-start" name="startsOn" type="date" required>
+              <label for="admin-event-trial-end">모집 종료일</label>
+              <input id="admin-event-trial-end" name="endsOn" type="date" required>
+              <label for="admin-event-trial-limit">모집 인원</label>
+              <input id="admin-event-trial-limit" name="participantLimit" type="number" min="1" step="1" required>
+              <label for="admin-event-trial-eligibility">참여 조건</label>
+              <textarea id="admin-event-trial-eligibility" name="eligibility" rows="3" maxlength="1000" required></textarea>
+              <label for="admin-event-trial-activities">활동 내용</label>
+              <textarea id="admin-event-trial-activities" name="activities" rows="3" maxlength="1000" required></textarea>
+              <label for="admin-event-trial-announcement">당첨자 발표일</label>
+              <input id="admin-event-trial-announcement" name="announcementOn" type="date" required>
+              <label class="admin-checkbox-label" for="admin-event-trial-open">
+                <input id="admin-event-trial-open" name="isOpen" type="checkbox">
+                신청 접수 허용
+              </label>
+              <button class="auth-submit" type="submit">모집 정보 저장</button>
+            </form>
+            <p id="admin-event-trial-status" class="auth-message" role="status" aria-live="polite"></p>
+            <form id="admin-event-trial-filter" class="admin-search-form">
+              <label for="admin-event-trial-status-filter">신청 상태</label>
+              <select id="admin-event-trial-status-filter">
+                <option value="">전체</option>
+                <option value="submitted">신청 완료</option>
+                <option value="selected">선정</option>
+                <option value="not_selected">미선정</option>
+                <option value="canceled">신청 취소</option>
+              </select>
+              <button class="wishlist-remove" type="submit">조회</button>
+            </form>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>신청자</th><th>연락처</th><th>이메일</th><th>신청 이유</th><th>상태</th><th>관리</th></tr></thead>
+                <tbody id="admin-event-trial-applications"></tbody>
+              </table>
+            </div>
+          </section>
         </section>
       </div>
     </main>

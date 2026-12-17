@@ -18,6 +18,13 @@ import {
   loadMyProductReviews,
   updateProductReview,
 } from './review-service.js';
+import {
+  cancelTrialApplication,
+  loadAttendanceRewardPolicy,
+  loadAttendanceSummary,
+  loadMyEventCoupons,
+  loadMyTrialApplications,
+} from './events-service.js';
 
 const pageStatus = document.querySelector('#mypage-status');
 const layout = document.querySelector('#mypage-layout');
@@ -44,6 +51,14 @@ const addressSubmit = document.querySelector('#delivery-address-submit');
 const addressCancel = document.querySelector('#delivery-address-cancel');
 const addressList = document.querySelector('#delivery-address-list');
 const addressEmpty = document.querySelector('#delivery-address-empty');
+const couponsStatus = document.querySelector('#mypage-coupons-status');
+const couponsList = document.querySelector('#mypage-coupons-list');
+const couponsEmpty = document.querySelector('#mypage-coupons-empty');
+const attendanceStatus = document.querySelector('#mypage-attendance-status');
+const attendanceList = document.querySelector('#mypage-attendance-list');
+const trialsStatus = document.querySelector('#mypage-trials-status');
+const trialsList = document.querySelector('#mypage-trials-list');
+const trialsEmpty = document.querySelector('#mypage-trials-empty');
 const menuButtons = [...document.querySelectorAll('.mypage-menu [data-panel]')];
 const panels = [...document.querySelectorAll('[data-panel-content]')];
 
@@ -90,6 +105,12 @@ function showPanel(panelName) {
     void loadMyReviews();
   } else if (panelName === 'addresses') {
     void refreshAddresses();
+  } else if (panelName === 'coupons') {
+    void loadCoupons();
+  } else if (panelName === 'attendance') {
+    void loadAttendance();
+  } else if (panelName === 'trials') {
+    void loadTrialApplications();
   }
 }
 
@@ -566,6 +587,127 @@ async function removeMyWishlistItem(productId, button, products) {
   }
 }
 
+function formatEventDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '날짜 확인 필요' : date.toLocaleDateString('ko-KR');
+}
+
+function couponDescription(coupon) {
+  const benefit = coupon.discount_type === 'percent'
+    ? `${coupon.discount_value}% 할인`
+    : `${priceFormatter.format(coupon.discount_value)}원 할인`;
+  const endDate = formatEventDate(`${coupon.use_ends_on}T00:00:00`);
+  const state = coupon.used_at
+    ? `사용 완료${coupon.order_number ? ` · 주문 ${coupon.order_number}` : ''}`
+    : coupon.is_usable ? '사용 가능' : '사용 기간 종료 또는 이벤트 비활성';
+  return `${benefit} · ${endDate}까지 · ${state}`;
+}
+
+async function loadCoupons() {
+  showStatus(couponsStatus, '쿠폰을 불러오는 중입니다.');
+  try {
+    const coupons = await loadMyEventCoupons(client);
+    couponsList.replaceChildren();
+    couponsEmpty.hidden = coupons.length > 0;
+    coupons.forEach(coupon => {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      name.textContent = coupon.name;
+      const detail = document.createElement('p');
+      detail.textContent = couponDescription(coupon);
+      item.append(name, detail);
+      couponsList.append(item);
+    });
+    showStatus(couponsStatus, '');
+  } catch (error) {
+    console.error('내 쿠폰을 불러오지 못했습니다.', error);
+    showStatus(couponsStatus, '쿠폰 내역을 불러오지 못했습니다. 이벤트 데이터베이스 설정을 확인해 주세요.', true);
+  }
+}
+
+async function loadAttendance() {
+  showStatus(attendanceStatus, '출석 기록을 불러오는 중입니다.');
+  try {
+    const [summary, rewardPolicy] = await Promise.all([
+      loadAttendanceSummary(client),
+      loadAttendanceRewardPolicy(client),
+    ]);
+    document.querySelector('#mypage-attendance-total').textContent =
+      `${summary.total_days}일`;
+    document.querySelector('#mypage-attendance-all-time').textContent =
+      `${summary.all_time_days}일`;
+    document.querySelector('#mypage-attendance-streak').textContent =
+      `${summary.streak_days}일`;
+    document.querySelector('#mypage-attendance-rewards').textContent =
+      rewardPolicy === null ? '정책 미설정' : `${summary.reward_total}점`;
+    attendanceList.replaceChildren();
+    for (const date of summary.attendance_dates) {
+      const item = document.createElement('li');
+      item.textContent = formatEventDate(`${date}T00:00:00`);
+      attendanceList.append(item);
+    }
+    showStatus(attendanceStatus, rewardPolicy === null
+      ? '보상 정책이 설정되지 않았습니다. 기록된 출석 내역만 표시합니다.'
+      : '이번 달 출석 날짜와 누적 보상을 표시합니다.');
+  } catch (error) {
+    console.error('출석 기록을 불러오지 못했습니다.', error);
+    showStatus(attendanceStatus, '출석 기록을 불러오지 못했습니다. 이벤트 데이터베이스 설정을 확인해 주세요.', true);
+  }
+}
+
+async function loadTrialApplications() {
+  showStatus(trialsStatus, '체험단 신청 내역을 불러오는 중입니다.');
+  try {
+    const applications = await loadMyTrialApplications(client);
+    const statusLabels = {
+      submitted: '신청 완료',
+      selected: '선정',
+      not_selected: '미선정',
+      canceled: '신청 취소',
+    };
+    trialsList.replaceChildren();
+    trialsEmpty.hidden = applications.length > 0;
+    applications.forEach(application => {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = application.product_name || '체험단 상품 확인 필요';
+      const detail = document.createElement('p');
+      detail.textContent = `${statusLabels[application.status] || '상태 확인 필요'} · ${formatEventDate(application.created_at)}`;
+      item.append(title);
+      if (application.product_id) {
+        const link = document.createElement('a');
+        link.href = `./product.html?id=${encodeURIComponent(application.product_id)}`;
+        link.textContent = '상품 보기';
+        item.append(link);
+      }
+      item.append(detail);
+      if (application.status === 'submitted') {
+        const cancel = document.createElement('button');
+        cancel.className = 'wishlist-remove';
+        cancel.type = 'button';
+        cancel.textContent = '신청 취소';
+        cancel.addEventListener('click', async () => {
+          cancel.disabled = true;
+          try {
+            await cancelTrialApplication(client, application.id);
+            await loadTrialApplications();
+          } catch (error) {
+            console.error('체험단 신청을 취소하지 못했습니다.', error);
+            showStatus(trialsStatus, '신청을 취소하지 못했습니다. 다시 시도해 주세요.', true);
+            cancel.disabled = false;
+          }
+        });
+        item.append(cancel);
+      }
+      trialsList.append(item);
+    });
+    showStatus(trialsStatus, '');
+  } catch (error) {
+    console.error('체험단 신청 내역을 불러오지 못했습니다.', error);
+    showStatus(trialsStatus, '체험단 신청 내역을 불러오지 못했습니다. 이벤트 데이터베이스 설정을 확인해 주세요.', true);
+  }
+}
+
 function setupEventHandlers() {
   for (const button of menuButtons) {
     button.addEventListener('click', () => showPanel(button.dataset.panel));
@@ -714,7 +856,11 @@ async function initializeMypage() {
     setupEventHandlers();
     layout.hidden = false;
     showStatus(pageStatus, '');
-    showPanel('profile');
+    const requestedPanel = window.location.hash.slice(1);
+    const initialPanel = menuButtons.some(button => button.dataset.panel === requestedPanel)
+      ? requestedPanel
+      : 'profile';
+    showPanel(initialPanel);
 
     client.auth.onAuthStateChange((_event, session) => {
       window.setTimeout(() => {

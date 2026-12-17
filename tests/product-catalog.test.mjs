@@ -22,6 +22,8 @@ test('Supabase가 설정되지 않은 로컬 미리보기는 기존 정적 상�
       id: 'P01',
       name: '머그컵',
       price: 12000,
+      salePrice: 12000,
+      discountPercent: null,
       imagePath: './images/mug_photo.png',
       stockConfigured: false,
       isAvailable: true,
