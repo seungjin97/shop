@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>찜 목록 | 바람상점</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="wishlist-page.js"></script>
+    <script type="module" src="auth-ui.js"></script>
+  </head>
+  <body class="auth-page">
+    <header class="site-header auth-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <a id="wishlist-link" class="wishlist-link" href="./wishlist.html" aria-label="찜 목록, 0개">
+        <span class="wishlist-nav-heart" aria-hidden="true">♡</span>
+        <span>찜</span>
+        <span id="wishlist-count" class="wishlist-count">0</span>
+      </a>
+      <nav id="auth-nav" class="auth-nav" aria-label="회원 메뉴"></nav>
+    </header>
+    <main class="auth-main wishlist-main">
+      <section class="wishlist-panel" aria-labelledby="wishlist-title">
+        <p class="auth-eyebrow">YOUR FAVORITES</p>
+        <h1 id="wishlist-title">찜 목록</h1>
+        <p id="wishlist-status" class="auth-message" role="status" aria-live="polite"></p>
+        <ul id="wishlist-items" class="wishlist-items"></ul>
+        <p id="wishlist-empty" class="wishlist-empty" hidden>찜한 상품이 없습니다.</p>
+      </section>
+    </main>
+  </body>
+</html>

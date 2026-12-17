@@ -7,10 +7,16 @@
     <title>로그인 | 바람상점</title>
     <link rel="stylesheet" href="style.css">
     <script type="module" src="login.js"></script>
+    <script type="module" src="wishlist-header.js"></script>
   </head>
   <body class="auth-page">
     <header class="site-header auth-header">
       <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <a id="wishlist-link" class="wishlist-link" href="./wishlist.html" aria-label="찜 목록, 0개">
+        <span class="wishlist-nav-heart" aria-hidden="true">♡</span>
+        <span>찜</span>
+        <span id="wishlist-count" class="wishlist-count">0</span>
+      </a>
       <a class="cart-link" href="./index.html">쇼핑몰로 돌아가기</a>
     </header>
     <main class="auth-main">

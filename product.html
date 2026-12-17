@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>상품 | 바람상점</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="product-detail.js"></script>
+    <script type="module" src="auth-ui.js"></script>
+  </head>
+  <body class="auth-page">
+    <header class="site-header auth-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <a id="wishlist-link" class="wishlist-link" href="./wishlist.html" aria-label="찜 목록, 0개">
+        <span class="wishlist-nav-heart" aria-hidden="true">♡</span>
+        <span>찜</span>
+        <span id="wishlist-count" class="wishlist-count">0</span>
+      </a>
+      <nav id="auth-nav" class="auth-nav" aria-label="회원 메뉴"></nav>
+    </header>
+    <main class="auth-main product-main">
+      <article id="product-detail" class="product-detail-card" hidden>
+        <img id="product-image" class="product-detail-image" alt="">
+        <div class="product-detail-info">
+          <p id="product-id" class="product-id"></p>
+          <h1 id="product-name"></h1>
+          <p id="product-price" class="product-price"></p>
+          <button id="product-wishlist" class="wishlist-toggle product-detail-wishlist" type="button"></button>
+          <p id="product-status" class="auth-message" role="status" aria-live="polite"></p>
+          <a class="auth-secondary-link" href="./index.html#products-section">상품 목록으로</a>
+        </div>
+      </article>
+      <p id="product-error" class="auth-message" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

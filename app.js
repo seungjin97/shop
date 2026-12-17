@@ -1,6 +1,14 @@
 import { filterProducts } from './search.js';
 import { addItem, removeItem, setQuantity, summarize } from './cart.js';
 import { loadCart, saveCart } from './storage.js';
+import { getSupabaseClient, isSupabaseConfigured } from './auth-client.js';
+import { productArt } from './product-art.js';
+import {
+  addWishlistItem,
+  loadWishlistProductIds,
+  removeWishlistItem,
+} from './wishlist-service.js';
+import { setWishlistCount, showWishlistLoginPrompt } from './wishlist-ui.js';
 
 const productList = document.querySelector('#products');
 const message = document.querySelector('#message');
@@ -10,13 +18,8 @@ const resetButton = document.querySelector('#reset');
 const cartList = document.querySelector('#cart');
 const summary = document.querySelector('#summary');
 const priceFormatter = new Intl.NumberFormat('ko-KR');
-const productArt = {
-  P01: { className: 'product-art-cup', image: './images/mug_photo.png' },
-  P02: { className: 'product-art-bag', image: './images/ecobag_photo.png' },
-  P03: { className: 'product-art-notebook', image: './images/note_photo.png' },
-};
 
-function createProductCard(product, onAdd) {
+function createProductCard(product, onAdd, onWishlistToggle, isWishlisted, isPending) {
   const art = productArt[product.id];
   const card = document.createElement('li');
   card.className = 'product-card';
@@ -41,11 +44,26 @@ function createProductCard(product, onAdd) {
 
   const name = document.createElement('h3');
   name.className = 'product-name';
-  name.textContent = product.name;
+  const detailLink = document.createElement('a');
+  detailLink.href = `./product.html?id=${encodeURIComponent(product.id)}`;
+  detailLink.textContent = product.name;
+  name.append(detailLink);
 
   const price = document.createElement('p');
   price.className = 'product-price';
   price.textContent = `${priceFormatter.format(product.price)}원`;
+
+  const wishlistButton = document.createElement('button');
+  wishlistButton.className = 'wishlist-toggle';
+  wishlistButton.type = 'button';
+  wishlistButton.textContent = isWishlisted ? '♥' : '♡';
+  wishlistButton.setAttribute('aria-pressed', String(isWishlisted));
+  wishlistButton.setAttribute(
+    'aria-label',
+    isWishlisted ? `${product.name} 찜 해제` : `${product.name} 찜하기`
+  );
+  wishlistButton.disabled = isPending;
+  wishlistButton.addEventListener('click', () => onWishlistToggle(product));
 
   const button = document.createElement('button');
   button.className = 'product-button';
@@ -53,7 +71,7 @@ function createProductCard(product, onAdd) {
   button.textContent = `${product.name} 담기`;
   button.addEventListener('click', onAdd);
 
-  details.append(id, name, price, button);
+  details.append(id, name, price, wishlistButton, button);
   card.append(artwork, details);
   return card;
 }
@@ -78,6 +96,164 @@ async function showProducts() {
 
     const { cart, warning } = loadCart(localStorage, originalProducts);
     const state = { cart };
+    const wishlistState = {
+      client: null,
+      user: null,
+      productIds: new Set(),
+      pendingIds: new Set(),
+      ready: false,
+      loadFailed: false,
+    };
+    let visibleProducts = originalProducts;
+
+    const updateWishlistCount = () => {
+      setWishlistCount(wishlistState.productIds.size);
+    };
+
+    const showLoginPrompt = () => {
+      showWishlistLoginPrompt(message);
+    };
+
+    const renderProducts = productsToRender => {
+      visibleProducts = productsToRender;
+      count.textContent = `상품 ${productsToRender.length}개`;
+      productList.replaceChildren(...productsToRender.map(product =>
+        createProductCard(
+          product,
+          () => {
+            update(() => addItem(state.cart, product.id, 1));
+          },
+          toggleWishlist,
+          wishlistState.productIds.has(product.id),
+          wishlistState.pendingIds.has(product.id) ||
+            !wishlistState.ready ||
+            wishlistState.loadFailed
+        )
+      ));
+    };
+
+    const applyWishlistSession = async session => {
+      wishlistState.user = session?.user || null;
+      if (!wishlistState.user) {
+        wishlistState.productIds = new Set();
+        wishlistState.ready = true;
+        wishlistState.loadFailed = false;
+        updateWishlistCount();
+        renderProducts(visibleProducts);
+        return;
+      }
+
+      const userId = wishlistState.user.id;
+      wishlistState.productIds = new Set();
+      wishlistState.ready = false;
+      wishlistState.loadFailed = false;
+      updateWishlistCount();
+      renderProducts(visibleProducts);
+      try {
+        const productIds = await loadWishlistProductIds(wishlistState.client);
+        if (wishlistState.user?.id !== userId) {
+          return;
+        }
+        wishlistState.productIds = productIds;
+        wishlistState.ready = true;
+        updateWishlistCount();
+        renderProducts(visibleProducts);
+      } catch (error) {
+        if (wishlistState.user?.id !== userId) {
+          return;
+        }
+        wishlistState.ready = true;
+        wishlistState.loadFailed = true;
+        renderProducts(visibleProducts);
+        console.error('찜 목록을 불러오지 못했습니다.', error);
+        message.textContent = '찜 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      }
+    };
+
+    const initializeWishlist = async () => {
+      if (!isSupabaseConfigured()) {
+        wishlistState.ready = true;
+        updateWishlistCount();
+        renderProducts(visibleProducts);
+        return;
+      }
+
+      try {
+        wishlistState.client = await getSupabaseClient();
+        if (!wishlistState.client) {
+          wishlistState.ready = true;
+          updateWishlistCount();
+          renderProducts(visibleProducts);
+          return;
+        }
+        const { data, error } = await wishlistState.client.auth.getSession();
+        if (error) {
+          throw error;
+        }
+        await applyWishlistSession(data.session);
+        wishlistState.client.auth.onAuthStateChange((_event, session) => {
+          window.setTimeout(() => {
+            void applyWishlistSession(session);
+          }, 0);
+        });
+      } catch (error) {
+        console.error('찜 기능을 초기화하지 못했습니다.', error);
+        message.textContent = '찜 기능에 연결하지 못했습니다. 설정과 네트워크를 확인해 주세요.';
+      }
+    };
+
+    async function toggleWishlist(product) {
+      if (!wishlistState.ready) {
+        return;
+      }
+      if (!wishlistState.user) {
+        showLoginPrompt();
+        return;
+      }
+      if (wishlistState.loadFailed) {
+        message.textContent = '찜 목록을 불러오지 못했습니다. 데이터베이스 설정을 확인해 주세요.';
+        return;
+      }
+      if (!wishlistState.client) {
+        message.textContent = '찜 기능에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        return;
+      }
+      if (wishlistState.pendingIds.has(product.id)) {
+        return;
+      }
+
+      const userId = wishlistState.user.id;
+      wishlistState.pendingIds.add(product.id);
+      renderProducts(visibleProducts);
+      try {
+        if (wishlistState.productIds.has(product.id)) {
+          await removeWishlistItem(wishlistState.client, product.id);
+          if (wishlistState.user?.id !== userId) {
+            return;
+          }
+          wishlistState.productIds.delete(product.id);
+          message.textContent = '찜 목록에서 삭제했습니다.';
+        } else {
+          await addWishlistItem(wishlistState.client, product.id);
+          if (wishlistState.user?.id !== userId) {
+            return;
+          }
+          wishlistState.productIds.add(product.id);
+          message.textContent = '찜 목록에 추가했습니다.';
+        }
+        updateWishlistCount();
+      } catch (error) {
+        if (wishlistState.user?.id !== userId) {
+          return;
+        }
+        console.error('찜 상태를 저장하지 못했습니다.', error);
+        message.textContent = '찜 상태를 저장하지 못했습니다. 다시 시도해 주세요.';
+      } finally {
+        wishlistState.pendingIds.delete(product.id);
+        renderProducts(visibleProducts);
+      }
+    }
+
     const renderCart = () => {
       cartList.replaceChildren();
       const totals = summarize(state.cart, originalProducts);
@@ -152,24 +328,15 @@ async function showProducts() {
 
     renderCart();
 
-    count.textContent = `상품 ${originalProducts.length}개`;
-
     if (originalProducts.length === 0) {
       message.textContent = warning || '등록된 상품이 없습니다.';
+      updateWishlistCount();
       return;
     }
 
-    const renderProducts = productsToRender => {
-      count.textContent = `상품 ${productsToRender.length}개`;
-      productList.replaceChildren(...productsToRender.map(product =>
-        createProductCard(product, () => {
-          update(() => addItem(state.cart, product.id, 1));
-        })
-      ));
-    };
-
     message.textContent = warning || '';
     renderProducts(originalProducts);
+    void initializeWishlist();
 
     searchInput.addEventListener('input', () => {
       const filteredProducts = filterProducts(originalProducts, searchInput.value);
