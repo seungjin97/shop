@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  answerAdminSupportInquiry,
   deleteAdminProduct,
+  deleteAdminSupportAnnouncement,
+  deleteAdminSupportFaq,
   loadAdminDashboard,
   loadAdminMembers,
+  loadAdminSupportAnnouncements,
+  loadAdminSupportFaqs,
+  loadAdminSupportInquiries,
+  loadAdminSupportPolicies,
   saveAdminProduct,
+  saveAdminSupportAnnouncement,
+  saveAdminSupportFaq,
+  saveAdminSupportPolicy,
   updateAdminOrder,
   verifyAdmin,
 } from '../admin-service.js';
@@ -75,4 +85,77 @@ test('관리자 RPC 오류를 호출자에게 전달', async () => {
   };
 
   await assert.rejects(loadAdminDashboard(client), failure);
+});
+
+test('고객센터 관리자 작업은 서버 권한 확인 RPC를 사용', async () => {
+  const calls = [];
+  const client = {
+    async rpc(name, params) {
+      calls.push({ name, params });
+      if (name === 'support_admin_list_inquiries') {
+        return { data: { items: [], total_count: 0 }, error: null };
+      }
+      if (name === 'support_admin_list_faqs'
+        || name === 'support_admin_list_announcements'
+        || name === 'support_admin_list_policies') {
+        return { data: [], error: null };
+      }
+      return { data: null, error: null };
+    },
+  };
+
+  await loadAdminSupportInquiries(client, 'pending', 'order', 50, 0);
+  await answerAdminSupportInquiry(client, 'inquiry-1', '확인했습니다.', 'answered');
+  await loadAdminSupportFaqs(client);
+  await saveAdminSupportFaq(client, {
+    id: null,
+    category: 'order',
+    question: '질문',
+    answer: '답변',
+    displayOrder: 1,
+    isPublished: true,
+  });
+  await deleteAdminSupportFaq(client, 1);
+  await loadAdminSupportAnnouncements(client);
+  await saveAdminSupportAnnouncement(client, {
+    id: null,
+    title: '공지',
+    content: '내용',
+    isPinned: true,
+    isPublished: true,
+  });
+  await deleteAdminSupportAnnouncement(client, 1);
+  await loadAdminSupportPolicies(client);
+  await saveAdminSupportPolicy(client, {
+    type: 'shipping',
+    details: { method: '정책', fee: '정책' },
+    isPublished: false,
+  });
+
+  assert.deepEqual(calls.map(call => call.name), [
+    'support_admin_list_inquiries',
+    'support_admin_answer_inquiry',
+    'support_admin_list_faqs',
+    'support_admin_save_faq',
+    'support_admin_delete_faq',
+    'support_admin_list_announcements',
+    'support_admin_save_announcement',
+    'support_admin_delete_announcement',
+    'support_admin_list_policies',
+    'support_admin_save_policy',
+  ]);
+  assert.deepEqual(calls[0].params, {
+    p_status: 'pending',
+    p_inquiry_type: 'order',
+    p_limit: 50,
+    p_offset: 0,
+  });
+  assert.deepEqual(calls[3].params, {
+    p_faq_id: null,
+    p_category: 'order',
+    p_question: '질문',
+    p_answer: '답변',
+    p_display_order: 1,
+    p_is_published: true,
+  });
 });

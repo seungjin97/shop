@@ -1,12 +1,22 @@
 import { getSupabaseClient, isSupabaseConfigured } from '../auth-client.js';
 import {
+  answerAdminSupportInquiry,
   deleteAdminProduct,
+  deleteAdminSupportAnnouncement,
+  deleteAdminSupportFaq,
   loadAdminDashboard,
   loadAdminMembers,
   loadAdminOrder,
   loadAdminOrders,
   loadAdminProducts,
+  loadAdminSupportAnnouncements,
+  loadAdminSupportFaqs,
+  loadAdminSupportInquiries,
+  loadAdminSupportPolicies,
   saveAdminProduct,
+  saveAdminSupportAnnouncement,
+  saveAdminSupportFaq,
+  saveAdminSupportPolicy,
   updateAdminOrder,
   uploadAdminProductImage,
   verifyAdmin,
@@ -39,8 +49,27 @@ const trackingInput = document.querySelector('#admin-tracking-number');
 const membersSearchInput = document.querySelector('#admin-member-query');
 const reviewProductInput = document.querySelector('#admin-review-product');
 const reviewReportedInput = document.querySelector('#admin-review-reported');
+const supportInquiryDetail = document.querySelector('#admin-support-inquiry-detail');
+const supportInquiryReply = document.querySelector('#admin-support-inquiry-reply');
+const supportInquiryResponseStatus = document.querySelector('#admin-support-inquiry-response-status');
 const priceFormatter = new Intl.NumberFormat('ko-KR');
 const PAGE_SIZE = 50;
+const SUPPORT_INQUIRY_TYPES = new Map([
+  ['product', '상품 문의'],
+  ['order', '주문 문의'],
+  ['shipping', '배송 문의'],
+  ['returns', '교환 및 환불'],
+  ['account', '회원정보'],
+  ['other', '기타'],
+]);
+const SUPPORT_FAQ_CATEGORIES = new Map([
+  ['membership', '회원가입 및 로그인'],
+  ['product', '상품 문의'],
+  ['order', '주문 및 결제'],
+  ['shipping', '배송'],
+  ['returns', '교환 및 환불'],
+  ['other', '기타 문의'],
+]);
 
 let client = null;
 let currentUser = null;
@@ -56,6 +85,13 @@ let reviewsProductId = null;
 let reviewsReportedOnly = false;
 let reviewsPage = 0;
 let reviewsTotal = 0;
+let supportInquiryStatus = null;
+let supportInquiryType = null;
+let supportInquiryPage = 0;
+let supportInquiryTotal = 0;
+let currentSupportInquiry = null;
+let supportFaqs = [];
+let supportAnnouncements = [];
 
 function showStatus(element, text, isError = false) {
   element.textContent = text;
@@ -190,6 +226,15 @@ function showView(viewName) {
     void loadMembers();
   } else if (viewName === 'reviews') {
     void loadReviews();
+  } else if (viewName === 'support-inquiries') {
+    supportInquiryDetail.hidden = true;
+    void loadSupportInquiries();
+  } else if (viewName === 'support-faqs') {
+    void loadSupportFaqs();
+  } else if (viewName === 'support-announcements') {
+    void loadSupportAnnouncements();
+  } else if (viewName === 'support-shipping' || viewName === 'support-returns') {
+    void loadSupportPolicies();
   }
 }
 
@@ -678,6 +723,390 @@ async function changeReviewVisibility(review, button) {
   }
 }
 
+function updateSupportInquiryPagination() {
+  const pageCount = Math.max(1, Math.ceil(supportInquiryTotal / PAGE_SIZE));
+  document.querySelector('#support-inquiries-page-label').textContent =
+    `${supportInquiryPage + 1} / ${pageCount} 페이지 · 전체 ${priceFormatter.format(supportInquiryTotal)}개`;
+  document.querySelector('#support-inquiries-previous').disabled = supportInquiryPage === 0;
+  document.querySelector('#support-inquiries-next').disabled = supportInquiryPage + 1 >= pageCount;
+}
+
+function openSupportInquiry(inquiry) {
+  currentSupportInquiry = inquiry;
+  const orderInfo = inquiry.order_number ? ` · 주문번호 ${inquiry.order_number}` : '';
+  document.querySelector('#admin-support-inquiry-detail-meta').textContent =
+    `${SUPPORT_INQUIRY_TYPES.get(inquiry.inquiry_type) || '기타'} · ${formatDate(inquiry.created_at)}${orderInfo}`;
+  document.querySelector('#admin-support-inquiry-detail-content').textContent = inquiry.content;
+  supportInquiryResponseStatus.value = inquiry.status;
+  supportInquiryReply.value = inquiry.admin_reply || '';
+  supportInquiryDetail.hidden = false;
+  supportInquiryDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderSupportInquiries(inquiries) {
+  const body = document.querySelector('#admin-support-inquiries-list');
+  body.replaceChildren();
+  if (inquiries.length === 0) {
+    setTableEmpty(body, 6, '조회된 문의가 없습니다.');
+    return;
+  }
+
+  for (const inquiry of inquiries) {
+    const row = document.createElement('tr');
+    createCell(row, formatDate(inquiry.created_at));
+    createCell(row, SUPPORT_INQUIRY_TYPES.get(inquiry.inquiry_type) || '기타');
+    createCell(row, inquiry.title);
+    createCell(row, inquiry.order_number || '-');
+    createCell(row, inquiry.status === 'answered' ? '답변 완료' : '답변 대기');
+    const actionCell = document.createElement('td');
+    const button = document.createElement('button');
+    button.className = 'wishlist-remove';
+    button.type = 'button';
+    button.textContent = '상세';
+    button.addEventListener('click', () => openSupportInquiry(inquiry));
+    actionCell.append(button);
+    row.append(actionCell);
+    body.append(row);
+  }
+}
+
+async function loadSupportInquiries() {
+  const statusElement = document.querySelector('#admin-support-inquiries-status');
+  showStatus(statusElement, '문의를 불러오는 중입니다.');
+  try {
+    const result = await loadAdminSupportInquiries(
+      client,
+      supportInquiryStatus,
+      supportInquiryType,
+      PAGE_SIZE,
+      supportInquiryPage * PAGE_SIZE
+    );
+    supportInquiryTotal = result.totalCount;
+    renderSupportInquiries(result.items);
+    updateSupportInquiryPagination();
+    showStatus(statusElement, '');
+    return true;
+  } catch (error) {
+    console.error('고객 문의를 불러오지 못했습니다.', error);
+    showStatus(statusElement, '문의를 불러오지 못했습니다. 권한과 데이터베이스 설정을 확인해 주세요.', true);
+    return false;
+  }
+}
+
+async function saveSupportInquiryResponse(event) {
+  event.preventDefault();
+  if (!currentSupportInquiry) {
+    showStatus(document.querySelector('#admin-support-inquiry-response-status-message'), '먼저 문의를 선택해 주세요.', true);
+    return;
+  }
+
+  const status = supportInquiryResponseStatus.value;
+  const reply = supportInquiryReply.value.trim();
+  const statusElement = document.querySelector('#admin-support-inquiry-response-status-message');
+  if (status === 'answered' && !reply) {
+    showStatus(statusElement, '답변 완료로 바꾸려면 답변 내용을 입력해 주세요.', true);
+    supportInquiryReply.focus();
+    return;
+  }
+  if (status === 'pending' && reply) {
+    showStatus(statusElement, '답변 대기 상태로 바꾸려면 기존 답변 내용을 지워 주세요.', true);
+    supportInquiryReply.focus();
+    return;
+  }
+
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  showStatus(statusElement, '답변을 저장하고 있습니다.');
+  try {
+    await answerAdminSupportInquiry(client, currentSupportInquiry.id, reply, status);
+    currentSupportInquiry = null;
+    supportInquiryDetail.hidden = true;
+    await loadSupportInquiries();
+    showStatus(statusElement, '문의 상태와 답변을 저장했습니다.');
+  } catch (error) {
+    console.error('문의 답변을 저장하지 못했습니다.', error);
+    showStatus(statusElement, '문의 답변을 저장하지 못했습니다. 관리자 권한을 확인해 주세요.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function resetSupportFaqForm() {
+  const form = document.querySelector('#admin-support-faq-form');
+  form.reset();
+  document.querySelector('#admin-support-faq-id').value = '';
+  document.querySelector('#admin-support-faq-published').checked = true;
+  form.hidden = true;
+}
+
+function beginSupportFaqEdit(faq) {
+  const form = document.querySelector('#admin-support-faq-form');
+  form.reset();
+  document.querySelector('#admin-support-faq-id').value = String(faq.id);
+  document.querySelector('#admin-support-faq-category').value = faq.category;
+  document.querySelector('#admin-support-faq-question').value = faq.question;
+  document.querySelector('#admin-support-faq-answer').value = faq.answer;
+  document.querySelector('#admin-support-faq-order').value = String(faq.display_order);
+  document.querySelector('#admin-support-faq-published').checked = faq.is_published;
+  form.hidden = false;
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderSupportFaqs() {
+  const body = document.querySelector('#admin-support-faqs-list');
+  body.replaceChildren();
+  if (supportFaqs.length === 0) {
+    setTableEmpty(body, 4, '등록된 FAQ가 없습니다.');
+    return;
+  }
+
+  for (const faq of supportFaqs) {
+    const row = document.createElement('tr');
+    createCell(row, SUPPORT_FAQ_CATEGORIES.get(faq.category) || '기타 문의');
+    createCell(row, faq.question);
+    createCell(row, faq.is_published ? '공개' : '비공개');
+    const actions = document.createElement('td');
+    const edit = document.createElement('button');
+    edit.className = 'wishlist-remove';
+    edit.type = 'button';
+    edit.textContent = '수정';
+    edit.addEventListener('click', () => beginSupportFaqEdit(faq));
+    const remove = document.createElement('button');
+    remove.className = 'wishlist-remove';
+    remove.type = 'button';
+    remove.textContent = '삭제';
+    remove.addEventListener('click', () => void removeSupportFaq(faq, remove));
+    actions.append(edit, remove);
+    row.append(actions);
+    body.append(row);
+  }
+}
+
+async function loadSupportFaqs() {
+  const statusElement = document.querySelector('#admin-support-faqs-status');
+  showStatus(statusElement, 'FAQ를 불러오는 중입니다.');
+  try {
+    supportFaqs = await loadAdminSupportFaqs(client);
+    renderSupportFaqs();
+    showStatus(statusElement, '');
+    return true;
+  } catch (error) {
+    console.error('고객센터 FAQ를 불러오지 못했습니다.', error);
+    showStatus(statusElement, 'FAQ를 불러오지 못했습니다. 관리자 권한을 확인해 주세요.', true);
+    return false;
+  }
+}
+
+async function saveSupportFaq(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const formData = new FormData(form);
+  const order = Number(formData.get('displayOrder'));
+  if (!Number.isSafeInteger(order)) {
+    showStatus(document.querySelector('#admin-support-faqs-status'), '표시 순서는 정수로 입력해 주세요.', true);
+    return;
+  }
+
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await saveAdminSupportFaq(client, {
+      id: formData.get('id') ? Number(formData.get('id')) : null,
+      category: String(formData.get('category')),
+      question: String(formData.get('question')).trim(),
+      answer: String(formData.get('answer')).trim(),
+      displayOrder: order,
+      isPublished: document.querySelector('#admin-support-faq-published').checked,
+    });
+    resetSupportFaqForm();
+    await loadSupportFaqs();
+    showStatus(document.querySelector('#admin-support-faqs-status'), 'FAQ를 저장했습니다.');
+  } catch (error) {
+    console.error('FAQ를 저장하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-support-faqs-status'), 'FAQ를 저장하지 못했습니다. 입력 내용과 관리자 권한을 확인해 주세요.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function removeSupportFaq(faq, button) {
+  if (!window.confirm('이 FAQ를 삭제할까요?')) {
+    return;
+  }
+  button.disabled = true;
+  try {
+    await deleteAdminSupportFaq(client, faq.id);
+    await loadSupportFaqs();
+    showStatus(document.querySelector('#admin-support-faqs-status'), 'FAQ를 삭제했습니다.');
+  } catch (error) {
+    console.error('FAQ를 삭제하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-support-faqs-status'), 'FAQ를 삭제하지 못했습니다. 관리자 권한을 확인해 주세요.', true);
+    button.disabled = false;
+  }
+}
+
+function resetSupportAnnouncementForm() {
+  const form = document.querySelector('#admin-support-announcement-form');
+  form.reset();
+  document.querySelector('#admin-support-announcement-id').value = '';
+  document.querySelector('#admin-support-announcement-pinned').checked = false;
+  document.querySelector('#admin-support-announcement-published').checked = true;
+  form.hidden = true;
+}
+
+function beginSupportAnnouncementEdit(announcement) {
+  const form = document.querySelector('#admin-support-announcement-form');
+  form.reset();
+  document.querySelector('#admin-support-announcement-id').value = String(announcement.id);
+  document.querySelector('#admin-support-announcement-title').value = announcement.title;
+  document.querySelector('#admin-support-announcement-content').value = announcement.content;
+  document.querySelector('#admin-support-announcement-pinned').checked = announcement.is_pinned;
+  document.querySelector('#admin-support-announcement-published').checked = announcement.is_published;
+  form.hidden = false;
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderSupportAnnouncements() {
+  const body = document.querySelector('#admin-support-announcements-list');
+  body.replaceChildren();
+  if (supportAnnouncements.length === 0) {
+    setTableEmpty(body, 4, '등록된 공지사항이 없습니다.');
+    return;
+  }
+
+  for (const announcement of supportAnnouncements) {
+    const row = document.createElement('tr');
+    createCell(row, `${announcement.is_pinned ? '[중요] ' : ''}${announcement.title}`);
+    createCell(row, formatDate(announcement.created_at));
+    createCell(row, announcement.is_published ? '공개' : '비공개');
+    const actions = document.createElement('td');
+    const edit = document.createElement('button');
+    edit.className = 'wishlist-remove';
+    edit.type = 'button';
+    edit.textContent = '수정';
+    edit.addEventListener('click', () => beginSupportAnnouncementEdit(announcement));
+    const remove = document.createElement('button');
+    remove.className = 'wishlist-remove';
+    remove.type = 'button';
+    remove.textContent = '삭제';
+    remove.addEventListener('click', () => void removeSupportAnnouncement(announcement, remove));
+    actions.append(edit, remove);
+    row.append(actions);
+    body.append(row);
+  }
+}
+
+async function loadSupportAnnouncements() {
+  const statusElement = document.querySelector('#admin-support-announcements-status');
+  showStatus(statusElement, '공지사항을 불러오는 중입니다.');
+  try {
+    supportAnnouncements = await loadAdminSupportAnnouncements(client);
+    renderSupportAnnouncements();
+    showStatus(statusElement, '');
+    return true;
+  } catch (error) {
+    console.error('공지사항을 불러오지 못했습니다.', error);
+    showStatus(statusElement, '공지사항을 불러오지 못했습니다. 관리자 권한을 확인해 주세요.', true);
+    return false;
+  }
+}
+
+async function saveSupportAnnouncement(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const formData = new FormData(form);
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await saveAdminSupportAnnouncement(client, {
+      id: formData.get('id') ? Number(formData.get('id')) : null,
+      title: String(formData.get('title')).trim(),
+      content: String(formData.get('content')).trim(),
+      isPinned: document.querySelector('#admin-support-announcement-pinned').checked,
+      isPublished: document.querySelector('#admin-support-announcement-published').checked,
+    });
+    resetSupportAnnouncementForm();
+    await loadSupportAnnouncements();
+    showStatus(document.querySelector('#admin-support-announcements-status'), '공지사항을 저장했습니다.');
+  } catch (error) {
+    console.error('공지사항을 저장하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-support-announcements-status'), '공지사항을 저장하지 못했습니다. 입력 내용과 관리자 권한을 확인해 주세요.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function removeSupportAnnouncement(announcement, button) {
+  if (!window.confirm('이 공지사항을 삭제할까요?')) {
+    return;
+  }
+  button.disabled = true;
+  try {
+    await deleteAdminSupportAnnouncement(client, announcement.id);
+    await loadSupportAnnouncements();
+    showStatus(document.querySelector('#admin-support-announcements-status'), '공지사항을 삭제했습니다.');
+  } catch (error) {
+    console.error('공지사항을 삭제하지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-support-announcements-status'), '공지사항을 삭제하지 못했습니다. 관리자 권한을 확인해 주세요.', true);
+    button.disabled = false;
+  }
+}
+
+async function loadSupportPolicies() {
+  try {
+    const policies = await loadAdminSupportPolicies(client);
+    const policyByType = new Map(policies.map(policy => [policy.policy_type, policy]));
+    for (const form of document.querySelectorAll('.admin-support-policy-form')) {
+      const policy = policyByType.get(form.dataset.policyType);
+      for (const field of form.querySelectorAll('[data-policy-field]')) {
+        field.value = policy?.details?.[field.dataset.policyField] || '';
+      }
+      form.querySelector('[data-policy-published]').checked = Boolean(policy?.is_published);
+      const statusElement = document.querySelector(
+        form.dataset.policyType === 'shipping'
+          ? '#admin-support-shipping-status'
+          : '#admin-support-returns-status'
+      );
+      showStatus(statusElement, policy
+        ? (policy.is_published ? '현재 고객에게 공개 중입니다.' : '현재 비공개입니다.')
+        : '정책이 등록되지 않았습니다. 모든 항목을 입력한 뒤 저장해 주세요.');
+    }
+    return true;
+  } catch (error) {
+    console.error('고객센터 운영 정책을 불러오지 못했습니다.', error);
+    showStatus(document.querySelector('#admin-support-shipping-status'), '정책을 불러오지 못했습니다. 관리자 권한을 확인해 주세요.', true);
+    showStatus(document.querySelector('#admin-support-returns-status'), '정책을 불러오지 못했습니다. 관리자 권한을 확인해 주세요.', true);
+    return false;
+  }
+}
+
+async function saveSupportPolicy(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const type = form.dataset.policyType;
+  const details = Object.fromEntries([...form.querySelectorAll('[data-policy-field]')]
+    .map(field => [field.dataset.policyField, field.value.trim()]));
+  const statusElement = document.querySelector(
+    type === 'shipping' ? '#admin-support-shipping-status' : '#admin-support-returns-status'
+  );
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  showStatus(statusElement, '운영 안내를 저장하고 있습니다.');
+  try {
+    await saveAdminSupportPolicy(client, {
+      type,
+      details,
+      isPublished: form.querySelector('[data-policy-published]').checked,
+    });
+    showStatus(statusElement, '운영 안내를 저장했습니다.');
+  } catch (error) {
+    console.error('고객센터 운영 안내를 저장하지 못했습니다.', error);
+    showStatus(statusElement, '운영 안내를 저장하지 못했습니다. 모든 항목과 관리자 권한을 확인해 주세요.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function setupEventHandlers() {
   for (const button of viewButtons) {
     button.addEventListener('click', () => showView(button.dataset.adminView));
@@ -775,6 +1204,52 @@ function setupEventHandlers() {
       void loadReviews();
     }
   });
+
+  document.querySelector('#admin-support-inquiry-filter').addEventListener('submit', event => {
+    event.preventDefault();
+    supportInquiryStatus = document.querySelector('#admin-support-inquiry-status').value || null;
+    supportInquiryType = document.querySelector('#admin-support-inquiry-type').value || null;
+    supportInquiryPage = 0;
+    supportInquiryDetail.hidden = true;
+    void loadSupportInquiries();
+  });
+  document.querySelector('#support-inquiries-previous').addEventListener('click', () => {
+    if (supportInquiryPage > 0) {
+      supportInquiryPage -= 1;
+      supportInquiryDetail.hidden = true;
+      void loadSupportInquiries();
+    }
+  });
+  document.querySelector('#support-inquiries-next').addEventListener('click', () => {
+    if ((supportInquiryPage + 1) * PAGE_SIZE < supportInquiryTotal) {
+      supportInquiryPage += 1;
+      supportInquiryDetail.hidden = true;
+      void loadSupportInquiries();
+    }
+  });
+  document.querySelector('#admin-support-inquiry-response-form')
+    .addEventListener('submit', event => void saveSupportInquiryResponse(event));
+
+  document.querySelector('#admin-support-faq-new').addEventListener('click', () => {
+    resetSupportFaqForm();
+    document.querySelector('#admin-support-faq-form').hidden = false;
+  });
+  document.querySelector('#admin-support-faq-cancel').addEventListener('click', resetSupportFaqForm);
+  document.querySelector('#admin-support-faq-form')
+    .addEventListener('submit', event => void saveSupportFaq(event));
+
+  document.querySelector('#admin-support-announcement-new').addEventListener('click', () => {
+    resetSupportAnnouncementForm();
+    document.querySelector('#admin-support-announcement-form').hidden = false;
+  });
+  document.querySelector('#admin-support-announcement-cancel')
+    .addEventListener('click', resetSupportAnnouncementForm);
+  document.querySelector('#admin-support-announcement-form')
+    .addEventListener('submit', event => void saveSupportAnnouncement(event));
+
+  for (const form of document.querySelectorAll('.admin-support-policy-form')) {
+    form.addEventListener('submit', event => void saveSupportPolicy(event));
+  }
 }
 
 async function initializeAdminPage() {

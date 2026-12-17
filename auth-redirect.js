@@ -17,6 +17,7 @@ export function getSafeAuthReturnPath(search, baseUrl) {
     new URL('./admin/', currentUrl).pathname,
     new URL('./admin/index.html', currentUrl).pathname,
     new URL('./product.html', currentUrl).pathname,
+    new URL('./customer-service.html', currentUrl).pathname,
   ];
 
   if (targetUrl.origin !== currentUrl.origin || !allowedPaths.includes(targetUrl.pathname)) {

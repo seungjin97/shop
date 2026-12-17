@@ -106,3 +106,91 @@ export async function uploadAdminProductImage(client, file) {
   }
   return data.publicUrl;
 }
+
+export async function loadAdminSupportInquiries(client, status, inquiryType, limit, offset) {
+  const result = await callAdminRpc(client, 'support_admin_list_inquiries', {
+    p_status: status,
+    p_inquiry_type: inquiryType,
+    p_limit: limit,
+    p_offset: offset,
+  });
+  if (!result || !Array.isArray(result.items)
+    || !Number.isSafeInteger(result.total_count)
+    || result.total_count < 0) {
+    throw new Error('문의 목록 응답 형식이 올바르지 않습니다.');
+  }
+  return { items: result.items, totalCount: result.total_count };
+}
+
+export async function answerAdminSupportInquiry(client, inquiryId, reply, status) {
+  return callAdminRpc(client, 'support_admin_answer_inquiry', {
+    p_inquiry_id: inquiryId,
+    p_reply: reply,
+    p_status: status,
+  });
+}
+
+export async function loadAdminSupportFaqs(client) {
+  const faqs = await callAdminRpc(client, 'support_admin_list_faqs');
+  if (!Array.isArray(faqs)) {
+    throw new Error('관리자 FAQ 목록 응답 형식이 올바르지 않습니다.');
+  }
+  return faqs;
+}
+
+export async function saveAdminSupportFaq(client, faq) {
+  return callAdminRpc(client, 'support_admin_save_faq', {
+    p_faq_id: faq.id,
+    p_category: faq.category,
+    p_question: faq.question,
+    p_answer: faq.answer,
+    p_display_order: faq.displayOrder,
+    p_is_published: faq.isPublished,
+  });
+}
+
+export async function deleteAdminSupportFaq(client, faqId) {
+  return callAdminRpc(client, 'support_admin_delete_faq', {
+    p_faq_id: faqId,
+  });
+}
+
+export async function loadAdminSupportAnnouncements(client) {
+  const announcements = await callAdminRpc(client, 'support_admin_list_announcements');
+  if (!Array.isArray(announcements)) {
+    throw new Error('관리자 공지사항 응답 형식이 올바르지 않습니다.');
+  }
+  return announcements;
+}
+
+export async function saveAdminSupportAnnouncement(client, announcement) {
+  return callAdminRpc(client, 'support_admin_save_announcement', {
+    p_announcement_id: announcement.id,
+    p_title: announcement.title,
+    p_content: announcement.content,
+    p_is_pinned: announcement.isPinned,
+    p_is_published: announcement.isPublished,
+  });
+}
+
+export async function deleteAdminSupportAnnouncement(client, announcementId) {
+  return callAdminRpc(client, 'support_admin_delete_announcement', {
+    p_announcement_id: announcementId,
+  });
+}
+
+export async function loadAdminSupportPolicies(client) {
+  const policies = await callAdminRpc(client, 'support_admin_list_policies');
+  if (!Array.isArray(policies)) {
+    throw new Error('관리자 운영 안내 응답 형식이 올바르지 않습니다.');
+  }
+  return policies;
+}
+
+export async function saveAdminSupportPolicy(client, policy) {
+  return callAdminRpc(client, 'support_admin_save_policy', {
+    p_policy_type: policy.type,
+    p_content: policy.content,
+    p_is_published: policy.isPublished,
+  });
+}

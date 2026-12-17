@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#C66A4A">
+    <title>고객센터 | 바람상점</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="./customer-service.js"></script>
+    <script type="module" src="./auth-ui.js"></script>
+    <script type="module" src="./wishlist-header.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <p class="header-note">작은 물건, 기분 좋은 하루</p>
+      <a class="cart-link" href="./index.html#products">상품 둘러보기 <span aria-hidden="true">↗</span></a>
+      <a class="customer-service-link" href="./customer-service.html" aria-current="page">고객센터</a>
+      <a id="wishlist-link" class="wishlist-link" href="./wishlist.html" aria-label="찜 목록, 0개">
+        <span class="wishlist-nav-heart" aria-hidden="true">♡</span>
+        <span>찜</span>
+        <span id="wishlist-count" class="wishlist-count">0</span>
+      </a>
+      <nav id="auth-nav" class="auth-nav" aria-label="회원 메뉴"></nav>
+    </header>
+
+    <main class="support-main">
+      <section class="support-hero" aria-labelledby="support-title">
+        <p class="eyebrow">CUSTOMER CARE</p>
+        <h1 id="support-title">바람상점 고객센터</h1>
+        <p>바람상점을 이용하시면서 궁금한 점을<br>빠르고 편리하게 확인해 보세요.</p>
+      </section>
+
+      <nav class="support-shortcuts" aria-label="고객센터 메뉴">
+        <a href="#faq"><span>01</span><strong>자주 묻는 질문(FAQ)</strong><span aria-hidden="true">↗</span></a>
+        <a href="#inquiry"><span>02</span><strong>1:1 문의하기</strong><span aria-hidden="true">↗</span></a>
+        <a href="#announcements"><span>03</span><strong>공지사항</strong><span aria-hidden="true">↗</span></a>
+        <a href="#shipping-policy"><span>04</span><strong>배송 안내</strong><span aria-hidden="true">↗</span></a>
+        <a href="#returns-policy"><span>05</span><strong>교환 및 환불 안내</strong><span aria-hidden="true">↗</span></a>
+        <a href="#order-guide"><span>06</span><strong>주문 및 결제 안내</strong><span aria-hidden="true">↗</span></a>
+      </nav>
+
+      <section id="faq" class="support-section" aria-labelledby="faq-title">
+        <div class="support-section-heading">
+          <div>
+            <p class="eyebrow">HELP CENTER</p>
+            <h2 id="faq-title">자주 묻는 질문</h2>
+          </div>
+          <p>궁금한 내용을 검색하거나 주제를 선택해 보세요.</p>
+        </div>
+        <label class="support-search-label" for="faq-search">질문 검색</label>
+        <input id="faq-search" class="support-search" type="search" autocomplete="off" placeholder="질문이나 답변을 검색해 주세요">
+        <div id="faq-categories" class="support-category-list" role="group" aria-label="FAQ 카테고리"></div>
+        <p id="faq-status" class="support-status" role="status" aria-live="polite"></p>
+        <div id="faq-list" class="support-faq-list"></div>
+      </section>
+
+      <section id="inquiry" class="support-section" aria-labelledby="inquiry-title">
+        <div class="support-section-heading">
+          <div>
+            <p class="eyebrow">PRIVATE SUPPORT</p>
+            <h2 id="inquiry-title">1:1 문의하기</h2>
+          </div>
+          <p>문의와 답변은 본인 계정에서만 확인할 수 있습니다.</p>
+        </div>
+        <div id="inquiry-access" class="support-notice" role="status" aria-live="polite"></div>
+        <form id="inquiry-form" class="support-form" hidden>
+          <label for="inquiry-type">문의 유형</label>
+          <select id="inquiry-type" name="type" required></select>
+          <label for="inquiry-title">문의 제목</label>
+          <input id="inquiry-title" name="title" type="text" maxlength="200" required>
+          <label for="inquiry-content">문의 내용</label>
+          <textarea id="inquiry-content" name="content" rows="6" maxlength="10000" required></textarea>
+          <label for="inquiry-order-number">주문번호 <span>(선택)</span></label>
+          <input id="inquiry-order-number" name="orderNumber" type="text" maxlength="100">
+          <p id="inquiry-status" class="support-status" role="status" aria-live="polite"></p>
+          <button class="auth-submit" type="submit">문의 등록</button>
+        </form>
+        <div class="support-history">
+          <h3>내 문의내역</h3>
+          <p id="inquiry-history-status" class="support-status" role="status" aria-live="polite"></p>
+          <div id="inquiry-history" class="support-inquiry-list"></div>
+        </div>
+      </section>
+
+      <section id="announcements" class="support-section" aria-labelledby="announcements-title">
+        <div class="support-section-heading">
+          <div>
+            <p class="eyebrow">NEWS</p>
+            <h2 id="announcements-title">공지사항</h2>
+          </div>
+          <p>중요한 소식을 확인해 주세요.</p>
+        </div>
+        <p id="announcement-status" class="support-status" role="status" aria-live="polite"></p>
+        <div id="announcement-list" class="support-announcement-list"></div>
+      </section>
+
+      <section id="shipping-policy" class="support-section support-policy" aria-labelledby="shipping-title">
+        <div class="support-section-heading">
+          <div>
+            <p class="eyebrow">DELIVERY</p>
+            <h2 id="shipping-title">배송 안내</h2>
+          </div>
+          <p>배송 방법, 비용, 기간, 가능 지역 및 조회 방법</p>
+        </div>
+        <div id="shipping-policy-content" class="support-policy-content"></div>
+      </section>
+
+      <section id="returns-policy" class="support-section support-policy" aria-labelledby="returns-title">
+        <div class="support-section-heading">
+          <div>
+            <p class="eyebrow">RETURNS</p>
+            <h2 id="returns-title">교환 및 환불 안내</h2>
+          </div>
+          <p>신청 방법, 조건, 비용 및 처리 절차</p>
+        </div>
+        <div id="returns-policy-content" class="support-policy-content"></div>
+      </section>
+
+      <section id="order-guide" class="support-section support-policy" aria-labelledby="order-guide-title">
+        <div class="support-section-heading">
+          <div>
+            <p class="eyebrow">ORDER GUIDE</p>
+            <h2 id="order-guide-title">주문 및 결제 안내</h2>
+          </div>
+          <p>현재 구현된 주문 기능과 결제 상태를 안내합니다.</p>
+        </div>
+        <ul class="support-order-guide">
+          <li><strong>상품 주문</strong><span>상품을 장바구니에 담거나 상품 상세에서 바로 구매를 선택한 뒤 주문서를 작성합니다. 주문 접수에는 로그인이 필요합니다.</span></li>
+          <li><strong>주문내역</strong><span>로그인 후 마이페이지의 주문내역에서 본인 주문과 상태를 확인할 수 있습니다.</span></li>
+          <li><strong>주문 취소</strong><span>고객 화면에서 직접 취소하는 기능은 제공하지 않습니다. 취소 가능 여부와 처리는 1:1 문의로 확인이 필요합니다.</span></li>
+          <li><strong>결제 수단</strong><span>실제 결제 서비스는 연결되어 있지 않습니다. 주문 접수는 결제가 완료되었다는 뜻이 아니며, 결제 상태는 자동 변경되지 않습니다.</span></li>
+          <li><strong>결제 오류</strong><span>실제 결제 기능이 없으므로 결제 오류 해결 기능도 제공하지 않습니다. 주문 접수 문제는 1:1 문의를 이용해 주세요.</span></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="wordmark footer-wordmark" href="./index.html">바람상점<span>.</span></a>
+      <p>오늘도 당신의 일상에 기분 좋은 바람이 불기를.</p>
+      <span class="footer-year">© 바람상점</span>
+    </footer>
+  </body>
+</html>

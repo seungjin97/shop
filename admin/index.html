@@ -30,6 +30,11 @@
           <button type="button" data-admin-view="orders" aria-pressed="false">주문 관리</button>
           <button type="button" data-admin-view="members" aria-pressed="false">회원 관리</button>
           <button type="button" data-admin-view="reviews" aria-pressed="false">리뷰 관리</button>
+          <button type="button" data-admin-view="support-inquiries" aria-pressed="false">문의 관리</button>
+          <button type="button" data-admin-view="support-faqs" aria-pressed="false">FAQ 관리</button>
+          <button type="button" data-admin-view="support-announcements" aria-pressed="false">공지사항 관리</button>
+          <button type="button" data-admin-view="support-shipping" aria-pressed="false">배송 정책 관리</button>
+          <button type="button" data-admin-view="support-returns" aria-pressed="false">교환·환불 정책 관리</button>
         </nav>
       </aside>
       <div class="admin-content">
@@ -206,6 +211,195 @@
             <span id="reviews-page-label"></span>
             <button id="reviews-next" class="wishlist-remove" type="button">다음</button>
           </div>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="support-inquiries" aria-labelledby="admin-support-inquiries-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">CUSTOMER SUPPORT</p>
+              <h2 id="admin-support-inquiries-title">문의 관리</h2>
+            </div>
+          </div>
+          <form id="admin-support-inquiry-filter" class="admin-search-form">
+            <label for="admin-support-inquiry-status">답변 상태</label>
+            <select id="admin-support-inquiry-status" name="status">
+              <option value="">전체</option>
+              <option value="pending">답변 대기</option>
+              <option value="answered">답변 완료</option>
+            </select>
+            <label for="admin-support-inquiry-type">문의 유형</label>
+            <select id="admin-support-inquiry-type" name="type">
+              <option value="">전체</option>
+              <option value="product">상품 문의</option>
+              <option value="order">주문 문의</option>
+              <option value="shipping">배송 문의</option>
+              <option value="returns">교환 및 환불</option>
+              <option value="account">회원정보</option>
+              <option value="other">기타</option>
+            </select>
+            <button class="wishlist-remove" type="submit">조회</button>
+          </form>
+          <p id="admin-support-inquiries-status" class="auth-message" role="status" aria-live="polite"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>작성일</th><th>유형</th><th>제목</th><th>주문번호</th><th>상태</th><th>상세</th></tr></thead>
+              <tbody id="admin-support-inquiries-list"></tbody>
+            </table>
+          </div>
+          <div class="admin-pagination">
+            <button id="support-inquiries-previous" class="wishlist-remove" type="button">이전</button>
+            <span id="support-inquiries-page-label"></span>
+            <button id="support-inquiries-next" class="wishlist-remove" type="button">다음</button>
+          </div>
+          <section id="admin-support-inquiry-detail" class="admin-detail-panel" aria-labelledby="admin-support-inquiry-detail-title" hidden>
+            <h3 id="admin-support-inquiry-detail-title">문의 상세</h3>
+            <p id="admin-support-inquiry-detail-meta" class="support-admin-meta"></p>
+            <p id="admin-support-inquiry-detail-content" class="support-preformatted"></p>
+            <form id="admin-support-inquiry-response-form" class="admin-order-update-form">
+              <label for="admin-support-inquiry-response-status">답변 상태</label>
+              <select id="admin-support-inquiry-response-status" name="status">
+                <option value="pending">답변 대기</option>
+                <option value="answered">답변 완료</option>
+              </select>
+              <label for="admin-support-inquiry-reply">관리자 답변</label>
+              <textarea id="admin-support-inquiry-reply" name="reply" rows="6" maxlength="5000"></textarea>
+              <p id="admin-support-inquiry-response-status-message" class="auth-message" role="status" aria-live="polite"></p>
+              <button class="auth-submit" type="submit">답변 저장</button>
+            </form>
+          </section>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="support-faqs" aria-labelledby="admin-support-faqs-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">HELP CENTER</p>
+              <h2 id="admin-support-faqs-title">FAQ 관리</h2>
+            </div>
+            <button id="admin-support-faq-new" class="auth-submit" type="button">FAQ 등록</button>
+          </div>
+          <p id="admin-support-faqs-status" class="auth-message" role="status" aria-live="polite"></p>
+          <form id="admin-support-faq-form" class="admin-support-form" hidden>
+            <input id="admin-support-faq-id" name="id" type="hidden">
+            <label for="admin-support-faq-category">카테고리</label>
+            <select id="admin-support-faq-category" name="category" required>
+              <option value="membership">회원가입 및 로그인</option>
+              <option value="product">상품 문의</option>
+              <option value="order">주문 및 결제</option>
+              <option value="shipping">배송</option>
+              <option value="returns">교환 및 환불</option>
+              <option value="other">기타 문의</option>
+            </select>
+            <label for="admin-support-faq-question">질문</label>
+            <input id="admin-support-faq-question" name="question" type="text" maxlength="240" required>
+            <label for="admin-support-faq-answer">답변</label>
+            <textarea id="admin-support-faq-answer" name="answer" rows="5" maxlength="5000" required></textarea>
+            <label for="admin-support-faq-order">표시 순서</label>
+            <input id="admin-support-faq-order" name="displayOrder" type="number" step="1" value="0" required>
+            <label class="admin-checkbox-label" for="admin-support-faq-published">
+              <input id="admin-support-faq-published" name="isPublished" type="checkbox" checked>
+              공개
+            </label>
+            <div class="admin-form-actions">
+              <button class="auth-submit" type="submit">저장</button>
+              <button id="admin-support-faq-cancel" class="wishlist-remove" type="button">취소</button>
+            </div>
+          </form>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>카테고리</th><th>질문</th><th>공개</th><th>관리</th></tr></thead>
+              <tbody id="admin-support-faqs-list"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="support-announcements" aria-labelledby="admin-support-announcements-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">NEWS</p>
+              <h2 id="admin-support-announcements-title">공지사항 관리</h2>
+            </div>
+            <button id="admin-support-announcement-new" class="auth-submit" type="button">공지 등록</button>
+          </div>
+          <p id="admin-support-announcements-status" class="auth-message" role="status" aria-live="polite"></p>
+          <form id="admin-support-announcement-form" class="admin-support-form" hidden>
+            <input id="admin-support-announcement-id" name="id" type="hidden">
+            <label for="admin-support-announcement-title">공지 제목</label>
+            <input id="admin-support-announcement-title" name="title" type="text" maxlength="200" required>
+            <label for="admin-support-announcement-content">공지 내용</label>
+            <textarea id="admin-support-announcement-content" name="content" rows="6" maxlength="10000" required></textarea>
+            <label class="admin-checkbox-label" for="admin-support-announcement-pinned">
+              <input id="admin-support-announcement-pinned" name="isPinned" type="checkbox">
+              중요 공지 상단 고정
+            </label>
+            <label class="admin-checkbox-label" for="admin-support-announcement-published">
+              <input id="admin-support-announcement-published" name="isPublished" type="checkbox" checked>
+              공개
+            </label>
+            <div class="admin-form-actions">
+              <button class="auth-submit" type="submit">저장</button>
+              <button id="admin-support-announcement-cancel" class="wishlist-remove" type="button">취소</button>
+            </div>
+          </form>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>제목</th><th>작성일</th><th>상태</th><th>관리</th></tr></thead>
+              <tbody id="admin-support-announcements-list"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="support-shipping" aria-labelledby="admin-support-shipping-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">DELIVERY POLICY</p>
+              <h2 id="admin-support-shipping-title">배송 정책 관리</h2>
+            </div>
+          </div>
+          <p id="admin-support-shipping-status" class="auth-message" role="status" aria-live="polite"></p>
+          <form class="admin-support-form admin-support-policy-form" data-policy-type="shipping">
+            <label for="admin-policy-shipping-method">배송 방법</label>
+            <textarea id="admin-policy-shipping-method" data-policy-field="method" rows="2" maxlength="2000" required></textarea>
+            <label for="admin-policy-shipping-fee">배송비</label>
+            <textarea id="admin-policy-shipping-fee" data-policy-field="fee" rows="2" maxlength="2000" required></textarea>
+            <label for="admin-policy-shipping-time">배송 기간</label>
+            <textarea id="admin-policy-shipping-time" data-policy-field="delivery_time" rows="2" maxlength="2000" required></textarea>
+            <label for="admin-policy-shipping-regions">배송 가능 지역</label>
+            <textarea id="admin-policy-shipping-regions" data-policy-field="regions" rows="2" maxlength="2000" required></textarea>
+            <label for="admin-policy-shipping-tracking">배송 조회 방법</label>
+            <textarea id="admin-policy-shipping-tracking" data-policy-field="tracking" rows="2" maxlength="2000" required></textarea>
+            <label class="admin-checkbox-label" for="admin-policy-shipping-published">
+              <input id="admin-policy-shipping-published" data-policy-published type="checkbox">
+              고객에게 공개
+            </label>
+            <button class="auth-submit" type="submit">배송 정책 저장</button>
+          </form>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="support-returns" aria-labelledby="admin-support-returns-title" hidden>
+          <div class="admin-heading">
+            <div>
+              <p class="auth-eyebrow">RETURN POLICY</p>
+              <h2 id="admin-support-returns-title">교환 및 환불 정책 관리</h2>
+            </div>
+          </div>
+          <p id="admin-support-returns-status" class="auth-message" role="status" aria-live="polite"></p>
+          <form class="admin-support-form admin-support-policy-form" data-policy-type="returns">
+            <label for="admin-policy-exchange-method">교환 신청 방법</label>
+            <textarea id="admin-policy-exchange-method" data-policy-field="exchange_method" rows="2" maxlength="2000" required></textarea>
+            <label for="admin-policy-refund-method">환불 신청 방법</label>
+            <textarea id="admin-policy-refund-method" data-policy-field="refund_method" rows="2" maxlength="2000" required></textarea>
+            <label for="admin-policy-conditions">교환 및 환불 조건</label>
+            <textarea id="admin-policy-conditions" data-policy-field="conditions" rows="2" maxlength="2000" required></textarea>
+            <label for="admin-policy-return-shipping-fee">반품 배송비</label>
+            <textarea id="admin-policy-return-shipping-fee" data-policy-field="return_shipping_fee" rows="2" maxlength="2000" required></textarea>
+            <label for="admin-policy-refund-process">환불 처리 절차</label>
+            <textarea id="admin-policy-refund-process" data-policy-field="refund_process" rows="2" maxlength="2000" required></textarea>
+            <label class="admin-checkbox-label" for="admin-policy-returns-published">
+              <input id="admin-policy-returns-published" data-policy-published type="checkbox">
+              고객에게 공개
+            </label>
+            <button class="auth-submit" type="submit">교환·환불 정책 저장</button>
+          </form>
         </section>
       </div>
     </main>
