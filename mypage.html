@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>마이페이지 | 바람상점</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="mypage.js"></script>
+    <script type="module" src="auth-ui.js"></script>
+  </head>
+  <body class="auth-page">
+    <header class="site-header auth-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <nav id="auth-nav" class="auth-nav" aria-label="회원 메뉴"></nav>
+    </header>
+    <main class="auth-main">
+      <section class="auth-card account-card" aria-labelledby="mypage-title">
+        <p class="auth-eyebrow">MY BARAM</p>
+        <h1 id="mypage-title">마이페이지</h1>
+        <p id="mypage-status" class="auth-message" role="status" aria-live="polite">로그인 정보를 확인하고 있습니다.</p>
+        <dl id="account-details" class="account-details" hidden>
+          <div>
+            <dt>이름</dt>
+            <dd id="account-name"></dd>
+          </div>
+          <div>
+            <dt>이메일</dt>
+            <dd id="account-email"></dd>
+          </div>
+        </dl>
+        <a class="auth-secondary-link" href="./index.html">쇼핑몰로 돌아가기</a>
+      </section>
+    </main>
+  </body>
+</html>

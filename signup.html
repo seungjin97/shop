@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>회원가입 | 바람상점</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="signup.js"></script>
+  </head>
+  <body class="auth-page">
+    <header class="site-header auth-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <a class="cart-link" href="./index.html">쇼핑몰로 돌아가기</a>
+    </header>
+    <main class="auth-main">
+      <section class="auth-card" aria-labelledby="signup-title">
+        <p class="auth-eyebrow">WELCOME TO BARAM</p>
+        <h1 id="signup-title">회원가입</h1>
+        <p class="auth-description">바람상점에서 사용할 계정을 만들어 주세요.</p>
+        <form id="signup-form" class="auth-form">
+          <div class="auth-field">
+            <label for="signup-name">이름</label>
+            <input id="signup-name" name="name" type="text" autocomplete="name" required>
+          </div>
+          <div class="auth-field">
+            <label for="signup-email">이메일</label>
+            <input id="signup-email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="auth-field">
+            <label for="signup-password">비밀번호</label>
+            <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+            <span class="auth-hint">8자 이상 입력해 주세요.</span>
+          </div>
+          <div class="auth-field">
+            <label for="signup-password-confirmation">비밀번호 확인</label>
+            <input id="signup-password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="8" required>
+          </div>
+          <p id="signup-message" class="auth-message" role="status" aria-live="polite"></p>
+          <button id="signup-submit" class="auth-submit" type="submit">회원가입</button>
+        </form>
+        <p class="auth-switch">이미 계정이 있나요? <a href="./login.html">로그인</a></p>
+      </section>
+    </main>
+  </body>
+</html>

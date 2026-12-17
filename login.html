@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>로그인 | 바람상점</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="login.js"></script>
+  </head>
+  <body class="auth-page">
+    <header class="site-header auth-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <a class="cart-link" href="./index.html">쇼핑몰로 돌아가기</a>
+    </header>
+    <main class="auth-main">
+      <section class="auth-card" aria-labelledby="login-title">
+        <p class="auth-eyebrow">WELCOME BACK</p>
+        <h1 id="login-title">로그인</h1>
+        <p class="auth-description">계정에 로그인해 주세요.</p>
+        <form id="login-form" class="auth-form">
+          <div class="auth-field">
+            <label for="login-email">이메일</label>
+            <input id="login-email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="auth-field">
+            <label for="login-password">비밀번호</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <p id="login-message" class="auth-message" role="status" aria-live="polite"></p>
+          <button id="login-submit" class="auth-submit" type="submit">로그인</button>
+        </form>
+        <p class="auth-switch">아직 계정이 없나요? <a href="./signup.html">회원가입</a></p>
+      </section>
+    </main>
+  </body>
+</html>
