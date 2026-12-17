@@ -1015,3 +1015,300 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+.mypage-global-status {
+  width: min(calc(100% - 32px), 1180px);
+  margin: 22px auto 0;
+  color: #5b4a42;
+  font-size: 13px;
+}
+
+.mypage-global-status:empty {
+  display: none;
+}
+
+.mypage-global-status.is-error {
+  color: #a33b2f;
+}
+
+.mypage-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  width: min(calc(100% - 32px), 1180px);
+  margin: 28px auto 72px;
+}
+
+.mypage-layout[hidden] {
+  display: none;
+}
+
+.mypage-sidebar,
+.mypage-panel {
+  border: 1px solid #eee5e0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.mypage-sidebar {
+  position: sticky;
+  top: 20px;
+  padding: 24px 16px;
+}
+
+.mypage-sidebar .auth-eyebrow {
+  margin-left: 10px;
+}
+
+.mypage-sidebar h1 {
+  margin: 0 10px 20px;
+  color: #333;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.mypage-menu {
+  display: grid;
+  gap: 4px;
+}
+
+.mypage-menu button {
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #5b4a42;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mypage-menu button:hover,
+.mypage-menu button.is-active {
+  background: #fbf2ee;
+  color: #c66a4a;
+  font-weight: 600;
+}
+
+.mypage-content {
+  min-width: 0;
+}
+
+.mypage-panel {
+  padding: clamp(22px, 4vw, 36px);
+}
+
+.mypage-panel[hidden] {
+  display: none;
+}
+
+.mypage-panel h2 {
+  margin: 0 0 24px;
+  color: #333;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.profile-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 30px;
+}
+
+.profile-overview div,
+.delivery-address-card {
+  padding: 16px;
+  border: 1px solid #eee5e0;
+  border-radius: 5px;
+  background: #fbf7f5;
+}
+
+.profile-overview dt {
+  margin-bottom: 7px;
+  color: #5b4a42;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.profile-overview dd {
+  margin: 0;
+  color: #333;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.mypage-form {
+  display: grid;
+  gap: 10px;
+  max-width: 560px;
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid #eee5e0;
+}
+
+.mypage-form h3 {
+  margin: 0 0 4px;
+  color: #5b4a42;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mypage-form > label {
+  margin-top: 4px;
+  color: #5b4a42;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mypage-form > input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #ded5d0;
+  border-radius: 4px;
+  background: #fff;
+  color: #333;
+  font: inherit;
+  font-size: 13px;
+}
+
+.mypage-form > input:focus {
+  border-color: #c66a4a;
+  outline: 2px solid rgba(198, 106, 74, 0.16);
+}
+
+.mypage-form .auth-submit {
+  justify-self: start;
+  min-width: 116px;
+  min-height: 42px;
+}
+
+.mypage-empty {
+  margin: 34px 0;
+  color: #5b4a42;
+  font-size: 14px;
+  text-align: center;
+}
+
+.address-default-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.address-default-option input {
+  width: 18px;
+  height: 18px;
+  accent-color: #c66a4a;
+}
+
+.mypage-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mypage-form-actions .wishlist-remove {
+  align-self: center;
+}
+
+.delivery-address-list {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delivery-address-card {
+  background: #fff;
+}
+
+.delivery-address-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.delivery-address-heading strong {
+  color: #333;
+  font-size: 14px;
+}
+
+.delivery-address-badge {
+  padding: 4px 7px;
+  border-radius: 3px;
+  background: #fbf2ee;
+  color: #c66a4a;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.delivery-address-card p {
+  margin: 4px 0;
+  color: #5b4a42;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.delivery-address-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.delivery-address-actions button {
+  min-height: 40px;
+}
+
+@media (max-width: 760px) {
+  .mypage-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 18px;
+  }
+
+  .mypage-sidebar {
+    position: static;
+    min-width: 0;
+    padding: 18px 14px;
+  }
+
+  .mypage-sidebar h1 {
+    margin-bottom: 12px;
+  }
+
+  .mypage-menu {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 3px;
+  }
+
+  .mypage-menu button {
+    flex: 0 0 auto;
+    min-height: 42px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .profile-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .mypage-panel {
+    padding: 20px 16px;
+  }
+}

@@ -1,51 +1,429 @@
 import { getSupabaseClient, isSupabaseConfigured } from './auth-client.js';
+import {
+  deleteDeliveryAddress,
+  loadDeliveryAddresses,
+  saveDeliveryAddress,
+  setDefaultDeliveryAddress,
+} from './address-service.js';
+import { productArt } from './product-art.js';
+import {
+  loadWishlistProductIds,
+  removeWishlistItem,
+} from './wishlist-service.js';
+import { renderWishlistItems } from './wishlist-renderer.js';
+import { setWishlistCount } from './wishlist-ui.js';
 
-const status = document.querySelector('#mypage-status');
-const accountDetails = document.querySelector('#account-details');
-const nameValue = document.querySelector('#account-name');
-const emailValue = document.querySelector('#account-email');
+const pageStatus = document.querySelector('#mypage-status');
+const layout = document.querySelector('#mypage-layout');
+const profileName = document.querySelector('#profile-name');
+const profileEmail = document.querySelector('#profile-email');
+const profileCreated = document.querySelector('#profile-created');
+const nameForm = document.querySelector('#profile-name-form');
+const passwordForm = document.querySelector('#profile-password-form');
+const nameStatus = document.querySelector('#profile-name-status');
+const passwordStatus = document.querySelector('#profile-password-status');
+const wishlistStatus = document.querySelector('#mypage-wishlist-status');
+const wishlistList = document.querySelector('#mypage-wishlist-items');
+const wishlistEmpty = document.querySelector('#mypage-wishlist-empty');
+const addressForm = document.querySelector('#delivery-address-form');
+const addressFormTitle = document.querySelector('#delivery-address-form-title');
+const addressFormStatus = document.querySelector('#delivery-address-status');
+const addressSubmit = document.querySelector('#delivery-address-submit');
+const addressCancel = document.querySelector('#delivery-address-cancel');
+const addressList = document.querySelector('#delivery-address-list');
+const addressEmpty = document.querySelector('#delivery-address-empty');
+const menuButtons = [...document.querySelectorAll('.mypage-menu [data-panel]')];
+const panels = [...document.querySelectorAll('[data-panel-content]')];
 
-function showStatus(text, isError = false) {
-  status.textContent = text;
-  status.classList.toggle('is-error', isError);
+let client = null;
+let currentUser = null;
+let addresses = [];
+let editingAddressId = null;
+let wishlistProductIds = new Set();
+let wishlistRequest = 0;
+const priceFormatter = new Intl.NumberFormat('ko-KR');
+
+function showStatus(element, text, isError = false) {
+  element.textContent = text;
+  element.classList.toggle('is-error', isError);
 }
 
-function showAccount(user) {
-  nameValue.textContent = user.user_metadata?.name || '이름이 등록되지 않았습니다.';
-  emailValue.textContent = user.email || '';
-  accountDetails.hidden = false;
-  showStatus('');
+function renderProfile(user) {
+  const name = user.user_metadata?.name || '';
+  profileName.textContent = name || '이름이 등록되지 않았습니다.';
+  profileEmail.textContent = user.email || '';
+  profileCreated.textContent = user.created_at
+    ? new Date(user.created_at).toLocaleDateString('ko-KR')
+    : '확인할 수 없습니다.';
+  nameForm.elements.name.value = name;
 }
 
-async function loadAccount() {
+function showPanel(panelName) {
+  for (const panel of panels) {
+    panel.hidden = panel.dataset.panelContent !== panelName;
+  }
+  for (const button of menuButtons) {
+    const isActive = button.dataset.panel === panelName;
+    button.classList.toggle('is-active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  }
+
+  if (panelName === 'wishlist') {
+    void loadMyWishlist();
+  } else if (panelName === 'addresses') {
+    void refreshAddresses();
+  }
+}
+
+function renderAddresses() {
+  addressList.replaceChildren();
+  addressEmpty.hidden = addresses.length !== 0;
+
+  for (const address of addresses) {
+    const item = document.createElement('li');
+    item.className = 'delivery-address-card';
+
+    const heading = document.createElement('div');
+    heading.className = 'delivery-address-heading';
+    const recipient = document.createElement('strong');
+    recipient.textContent = address.recipient_name;
+    heading.append(recipient);
+    if (address.is_default) {
+      const badge = document.createElement('span');
+      badge.className = 'delivery-address-badge';
+      badge.textContent = '기본 배송지';
+      heading.append(badge);
+    }
+
+    const phone = document.createElement('p');
+    phone.textContent = address.phone;
+    const postalAddress = document.createElement('p');
+    postalAddress.textContent = `(${address.postal_code}) ${address.address}`;
+    const addressDetail = document.createElement('p');
+    addressDetail.textContent = address.address_detail;
+
+    const actions = document.createElement('div');
+    actions.className = 'delivery-address-actions';
+    if (!address.is_default) {
+      const defaultButton = document.createElement('button');
+      defaultButton.className = 'wishlist-remove';
+      defaultButton.type = 'button';
+      defaultButton.textContent = '기본 배송지 설정';
+      defaultButton.addEventListener('click', () => {
+        void changeDefaultAddress(address.id, defaultButton);
+      });
+      actions.append(defaultButton);
+    }
+
+    const editButton = document.createElement('button');
+    editButton.className = 'wishlist-remove';
+    editButton.type = 'button';
+    editButton.textContent = '수정';
+    editButton.addEventListener('click', () => editAddress(address));
+
+    const deleteButton = document.createElement('button');
+    deleteButton.className = 'wishlist-remove';
+    deleteButton.type = 'button';
+    deleteButton.textContent = '삭제';
+    deleteButton.addEventListener('click', () => {
+      void removeAddress(address.id, deleteButton);
+    });
+    actions.append(editButton, deleteButton);
+
+    item.append(heading, phone, postalAddress, addressDetail, actions);
+    addressList.append(item);
+  }
+}
+
+async function refreshAddresses() {
+  showStatus(addressFormStatus, '배송지 목록을 불러오는 중입니다.');
+  try {
+    addresses = await loadDeliveryAddresses(client);
+    renderAddresses();
+    showStatus(addressFormStatus, '');
+  } catch (error) {
+    console.error('배송지 목록을 불러오지 못했습니다.', error);
+    showStatus(addressFormStatus, '배송지를 불러오지 못했습니다. 데이터베이스 설정을 확인해 주세요.', true);
+  }
+}
+
+function resetAddressForm() {
+  addressForm.reset();
+  editingAddressId = null;
+  addressFormTitle.textContent = '배송지 등록';
+  addressSubmit.textContent = '배송지 등록';
+  addressCancel.hidden = true;
+  showStatus(addressFormStatus, '');
+}
+
+function editAddress(address) {
+  editingAddressId = address.id;
+  addressForm.elements.recipientName.value = address.recipient_name;
+  addressForm.elements.phone.value = address.phone;
+  addressForm.elements.postalCode.value = address.postal_code;
+  addressForm.elements.address.value = address.address;
+  addressForm.elements.addressDetail.value = address.address_detail;
+  addressForm.elements.isDefault.checked = address.is_default;
+  addressFormTitle.textContent = '배송지 수정';
+  addressSubmit.textContent = '변경 저장';
+  addressCancel.hidden = false;
+  showStatus(addressFormStatus, '');
+  addressForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function changeDefaultAddress(addressId, button) {
+  button.disabled = true;
+  try {
+    await setDefaultDeliveryAddress(client, addressId);
+    await refreshAddresses();
+  } catch (error) {
+    console.error('기본 배송지를 변경하지 못했습니다.', error);
+    showStatus(addressFormStatus, '기본 배송지를 변경하지 못했습니다. 다시 시도해 주세요.', true);
+    button.disabled = false;
+  }
+}
+
+async function removeAddress(addressId, button) {
+  if (!window.confirm('이 배송지를 삭제할까요?')) {
+    return;
+  }
+
+  button.disabled = true;
+  try {
+    await deleteDeliveryAddress(client, addressId);
+    if (editingAddressId === addressId) {
+      resetAddressForm();
+    }
+    await refreshAddresses();
+  } catch (error) {
+    console.error('배송지를 삭제하지 못했습니다.', error);
+    showStatus(addressFormStatus, '배송지를 삭제하지 못했습니다. 다시 시도해 주세요.', true);
+    button.disabled = false;
+  }
+}
+
+async function loadMyWishlist() {
+  const request = ++wishlistRequest;
+  showStatus(wishlistStatus, '찜한 상품을 불러오는 중입니다.');
+  try {
+    const [response, productIds] = await Promise.all([
+      fetch('./products.json'),
+      loadWishlistProductIds(client),
+    ]);
+    if (!response.ok) {
+      throw new Error(`상품 데이터를 불러오지 못했습니다. (HTTP ${response.status})`);
+    }
+    const products = await response.json();
+    if (!Array.isArray(products)) {
+      throw new Error('상품 데이터 형식이 올바르지 않습니다.');
+    }
+    if (request !== wishlistRequest) {
+      return;
+    }
+
+    wishlistProductIds = productIds;
+    const count = renderWishlistItems(
+      wishlistList,
+      wishlistEmpty,
+      products,
+      wishlistProductIds,
+      (productId, button) => removeMyWishlistItem(productId, button, products)
+    );
+    setWishlistCount(count);
+    showStatus(wishlistStatus, '');
+  } catch (error) {
+    if (request !== wishlistRequest) {
+      return;
+    }
+    console.error('찜한 상품을 불러오지 못했습니다.', error);
+    showStatus(wishlistStatus, '찜한 상품을 불러오지 못했습니다. 설정을 확인해 주세요.', true);
+  }
+}
+
+async function removeMyWishlistItem(productId, button, products) {
+  button.disabled = true;
+  try {
+    await removeWishlistItem(client, productId);
+    wishlistProductIds.delete(productId);
+    const count = renderWishlistItems(
+      wishlistList,
+      wishlistEmpty,
+      products,
+      wishlistProductIds,
+      (id, removeButton) => removeMyWishlistItem(id, removeButton, products)
+    );
+    setWishlistCount(count);
+    showStatus(wishlistStatus, '');
+  } catch (error) {
+    console.error('찜을 해제하지 못했습니다.', error);
+    showStatus(wishlistStatus, '찜 해제에 실패했습니다. 다시 시도해 주세요.', true);
+    button.disabled = false;
+  }
+}
+
+function setupEventHandlers() {
+  for (const button of menuButtons) {
+    button.addEventListener('click', () => showPanel(button.dataset.panel));
+  }
+
+  document.querySelector('#mypage-logout').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) {
+        throw error;
+      }
+      window.location.replace('./index.html');
+    } catch (error) {
+      console.error('로그아웃하지 못했습니다.', error);
+      showStatus(pageStatus, '로그아웃하지 못했습니다. 다시 시도해 주세요.', true);
+      button.disabled = false;
+    }
+  });
+
+  nameForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const name = nameForm.elements.name.value.trim();
+    if (!name) {
+      showStatus(nameStatus, '이름을 입력해 주세요.', true);
+      return;
+    }
+
+    const button = nameForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const { data, error } = await client.auth.updateUser({ data: { name } });
+      if (error) {
+        throw error;
+      }
+      currentUser = data.user;
+      renderProfile(currentUser);
+      showStatus(nameStatus, '이름을 변경했습니다.');
+    } catch (error) {
+      console.error('회원 이름을 변경하지 못했습니다.', error);
+      showStatus(nameStatus, '이름 변경에 실패했습니다. 다시 시도해 주세요.', true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  passwordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const password = passwordForm.elements.password.value;
+    const confirmation = passwordForm.elements.passwordConfirmation.value;
+    if (password.length < 8) {
+      showStatus(passwordStatus, '비밀번호는 8자 이상 입력해 주세요.', true);
+      return;
+    }
+    if (password !== confirmation) {
+      showStatus(passwordStatus, '비밀번호가 서로 다릅니다.', true);
+      return;
+    }
+
+    const button = passwordForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.updateUser({ password });
+      if (error) {
+        throw error;
+      }
+      passwordForm.reset();
+      showStatus(passwordStatus, '비밀번호를 변경했습니다.');
+    } catch (error) {
+      console.error('비밀번호를 변경하지 못했습니다.', error);
+      showStatus(passwordStatus, '비밀번호 변경에 실패했습니다. 다시 시도해 주세요.', true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  addressForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const address = {
+      recipientName: addressForm.elements.recipientName.value,
+      phone: addressForm.elements.phone.value,
+      postalCode: addressForm.elements.postalCode.value,
+      address: addressForm.elements.address.value,
+      addressDetail: addressForm.elements.addressDetail.value,
+      isDefault: addressForm.elements.isDefault.checked,
+    };
+    if ([
+      address.recipientName,
+      address.phone,
+      address.postalCode,
+      address.address,
+    ].some(value => !value.trim())) {
+      showStatus(addressFormStatus, '배송지 정보를 모두 입력해 주세요.', true);
+      return;
+    }
+
+    addressSubmit.disabled = true;
+    try {
+      await saveDeliveryAddress(client, editingAddressId, address);
+      resetAddressForm();
+      await refreshAddresses();
+      showStatus(addressFormStatus, '배송지를 저장했습니다.');
+    } catch (error) {
+      console.error('배송지를 저장하지 못했습니다.', error);
+      showStatus(addressFormStatus, '배송지를 저장하지 못했습니다. 데이터베이스 설정을 확인해 주세요.', true);
+    } finally {
+      addressSubmit.disabled = false;
+    }
+  });
+
+  addressCancel.addEventListener('click', resetAddressForm);
+}
+
+async function initializeMypage() {
   if (!isSupabaseConfigured()) {
-    showStatus('마이페이지를 사용하려면 README의 Supabase 설정을 먼저 완료해 주세요.', true);
+    showStatus(pageStatus, '마이페이지를 사용하려면 README의 Supabase 설정을 먼저 완료해 주세요.', true);
     return;
   }
 
   try {
-    const client = await getSupabaseClient();
-    const { data, error } = await client.auth.getSession();
+    client = await getSupabaseClient();
+    if (!client) {
+      showStatus(pageStatus, '로그인 서비스를 사용할 수 없습니다. 설정을 확인해 주세요.', true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) {
+      throw sessionError;
+    }
+    if (!sessionData.session) {
+      window.location.replace('./login.html');
+      return;
+    }
+    const { data, error } = await client.auth.getUser();
     if (error) {
       throw error;
     }
-    if (!data.session) {
+    if (!data.user) {
       window.location.replace('./login.html');
       return;
     }
 
-    showAccount(data.session.user);
+    currentUser = data.user;
+    renderProfile(currentUser);
+    setupEventHandlers();
+    layout.hidden = false;
+    showStatus(pageStatus, '');
+    showPanel('profile');
+
     client.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        window.location.replace('./login.html');
-        return;
-      }
-      showAccount(session.user);
+      window.setTimeout(() => {
+        if (!session) {
+          window.location.replace('./login.html');
+        } else if (session.user.id !== currentUser.id) {
+          window.location.reload();
+        }
+      }, 0);
     });
   } catch (error) {
-    console.error('로그인 정보를 불러오지 못했습니다.', error);
-    showStatus('로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.', true);
+    console.error('마이페이지를 불러오지 못했습니다.', error);
+    showStatus(pageStatus, '회원 정보를 확인하지 못했습니다. 다시 로그인해 주세요.', true);
   }
 }
 
-loadAccount();
+initializeMypage();

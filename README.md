@@ -2,7 +2,7 @@
 
 ## 소개
 
-바람상점은 교육용 쇼핑몰입니다. 상품 목록과 검색, 장바구니, 찜 목록, 회원가입과 로그인을 사용할 수 있습니다. 회원 인증은 Supabase Auth를 사용하며, 비밀번호는 브라우저에 저장하지 않습니다. 실제 결제 기능은 없습니다.
+바람상점은 교육용 쇼핑몰입니다. 상품 목록과 검색, 장바구니, 찜 목록, 회원가입과 로그인을 사용할 수 있습니다. 회원 인증은 Supabase Auth를 사용하며, 비밀번호는 브라우저에 저장하지 않습니다. 마이페이지에서 내 정보와 배송지를 관리할 수 있습니다. 실제 결제 기능은 없습니다.
 
 ## 파일 역할
 
@@ -13,6 +13,7 @@
 | `.github/copilot-instructions.md` | Copilot이 이 저장소에서 작업할 때 따를 안내입니다. |
 | `.github/workflows/ci.yml` | GitHub Actions에서 테스트를 실행하고, 조건에 따라 GitHub Pages에 배포합니다. |
 | `.gitignore` | `node_modules/`와 `.env`를 Git에서 제외합니다. |
+| `address-service.js` | 회원별 배송지 데이터를 읽고, 등록하고, 수정하고, 삭제합니다. |
 | `app.js` | 상품과 장바구니 화면을 만들고 검색 및 찜 동작을 연결합니다. |
 | `auth-client.js` | Supabase Auth 클라이언트를 준비합니다. |
 | `auth-ui.js` | 로그인 상태에 따라 회원 메뉴를 표시하고 로그아웃을 처리합니다. |
@@ -22,7 +23,7 @@
 | `login.html` | 로그인 화면입니다. |
 | `login.js` | 로그인 요청과 결과 안내를 처리합니다. |
 | `mypage.html` | 로그인한 사용자의 마이페이지입니다. |
-| `mypage.js` | 로그인 상태를 확인하고 사용자 정보를 표시합니다. |
+| `mypage.js` | 로그인 상태를 확인하고 내 정보, 찜 목록, 배송지를 관리합니다. |
 | `package.json` | 실행 및 테스트 명령을 정의합니다. |
 | `product-art.js` | 상품 ID와 상품 이미지 정보를 연결합니다. |
 | `product-detail.js` | 상품 상세 화면과 찜 버튼을 처리합니다. |
@@ -36,6 +37,7 @@
 | `style.css` | 쇼핑몰 화면의 모양을 정합니다. |
 | `wishlist-header.js` | 상단 찜 개수를 로그인 사용자 기준으로 불러옵니다. |
 | `wishlist-page.js` | 찜 목록을 보여 주고 찜 해제를 처리합니다. |
+| `wishlist-renderer.js` | 찜 목록을 상품 이미지와 정보로 표시합니다. |
 | `wishlist-service.js` | 찜 목록을 Supabase 데이터베이스에서 읽고 씁니다. |
 | `wishlist-ui.js` | 찜 개수와 로그인 안내 화면 처리를 돕습니다. |
 | `wishlist.html` | 찜 목록 화면입니다. |
@@ -43,10 +45,12 @@
 | `images/mug_photo.png` | 머그컵 상품 이미지입니다. |
 | `images/note_photo.png` | 노트 상품 이미지입니다. |
 | `tests/cart.test.mjs` | 장바구니와 가격 계산을 테스트합니다. |
+| `tests/address-service.test.mjs` | 배송지 접근과 기본 배송지 요청을 테스트합니다. |
 | `tests/auth-validation.test.mjs` | 회원가입과 로그인 입력 검사를 테스트합니다. |
 | `tests/search.test.mjs` | 상품 검색을 테스트합니다. |
 | `tests/storage.test.mjs` | 장바구니 저장과 불러오기를 테스트합니다. |
 | `tests/wishlist-service.test.mjs` | 찜 목록 데이터 읽기, 등록, 해제를 테스트합니다. |
+| `supabase/migrations/20261217120000_create_delivery_addresses.sql` | 회원별 배송지 테이블과 접근 정책을 만듭니다. |
 | `supabase/migrations/20261217100000_create_wishlist_items.sql` | 사용자별 찜 목록 테이블과 접근 정책을 만듭니다. |
 | `docs/비밀값_점검표.md` | 저장소의 비밀값 점검 결과를 기록합니다. |
 | `docs/장애보고서_v2.md` | v2 수량 입력 장애의 증상과 조치 내용을 기록합니다. |
@@ -79,7 +83,7 @@ npm start
 1. Supabase Dashboard에서 사용할 프로젝트를 선택합니다. 프로젝트가 없다면 새 프로젝트를 만듭니다.
 2. Authentication 설정에서 이메일 로그인과 이메일 확인을 켭니다.
 3. 프로젝트 URL과 공개용 publishable 또는 anon 키를 `supabase-config.js`에 입력합니다. 이 파일은 브라우저에서 읽을 수 있으므로 `service_role` 키나 다른 비밀 키를 넣지 마세요.
-4. Supabase SQL Editor에서 `supabase/migrations/20261217100000_create_wishlist_items.sql`의 내용을 실행합니다. 이 스크립트는 `(user_id, product_id)` 중복을 막고 RLS 정책으로 회원별 접근을 제한합니다.
+4. Supabase SQL Editor에서 `supabase/migrations/` 안의 두 SQL 파일을 모두 실행합니다. 두 테이블은 로그인한 사용자의 ID로 행 접근을 제한하며, 찜 목록은 사용자와 상품의 조합이 중복되지 않도록 설정합니다.
 5. Supabase의 URL 설정에 로컬 주소 `http://localhost:8080/login.html`을 허용 주소로 추가합니다. 배포 후에는 실제 사이트의 `login.html` 주소도 추가합니다.
 6. `npm start`로 실행해 회원가입, 이메일 확인, 로그인, 로그아웃, 찜하기를 확인합니다.
 
@@ -93,7 +97,7 @@ Supabase Auth가 비밀번호와 인증을 관리합니다. 브라우저에는 �
 npm test
 ```
 
-PowerShell에서 실행이 막히면 다음 명령을 사용합니다. 현재 테스트는 28개입니다.
+PowerShell에서 실행이 막히면 다음 명령을 사용합니다. 현재 테스트는 33개입니다.
 
 ```powershell
 npm.cmd test
@@ -115,4 +119,4 @@ npm.cmd test
 
 ## 한계
 
-실제 결제와 주문 접수 기능은 없습니다. Supabase URL과 공개 키 설정 및 찜 테이블 생성이 끝나야 인증과 찜 기능을 사용할 수 있습니다. 정적 페이지의 로그인 확인만으로 페이지 파일 자체를 보호할 수는 없지만, 찜 데이터는 데이터베이스 RLS 정책으로 사용자별 접근을 제한합니다. 브라우저에 표시되는 합계는 보여 주기용이며 실제 서비스에서는 서버에서 다시 계산해야 합니다.
+실제 결제와 주문 접수 기능은 없습니다. Supabase URL과 공개 키 설정 및 두 데이터베이스 마이그레이션 적용이 끝나야 인증, 찜, 배송지 기능을 사용할 수 있습니다. 정적 페이지의 로그인 확인만으로 페이지 파일 자체를 보호할 수는 없지만, 찜과 배송지 데이터는 데이터베이스 RLS 정책으로 사용자별 접근을 제한합니다. 브라우저에 표시되는 합계는 보여 주기용이며 실제 서비스에서는 서버에서 다시 계산해야 합니다.

@@ -20,23 +20,87 @@
       </a>
       <nav id="auth-nav" class="auth-nav" aria-label="회원 메뉴"></nav>
     </header>
-    <main class="auth-main">
-      <section class="auth-card account-card" aria-labelledby="mypage-title">
+    <p id="mypage-status" class="mypage-global-status" role="status" aria-live="polite">로그인 정보를 확인하고 있습니다.</p>
+    <main id="mypage-layout" class="mypage-layout" hidden>
+      <aside class="mypage-sidebar">
         <p class="auth-eyebrow">MY BARAM</p>
-        <h1 id="mypage-title">마이페이지</h1>
-        <p id="mypage-status" class="auth-message" role="status" aria-live="polite">로그인 정보를 확인하고 있습니다.</p>
-        <dl id="account-details" class="account-details" hidden>
-          <div>
-            <dt>이름</dt>
-            <dd id="account-name"></dd>
-          </div>
-          <div>
-            <dt>이메일</dt>
-            <dd id="account-email"></dd>
-          </div>
-        </dl>
-        <a class="auth-secondary-link" href="./index.html">쇼핑몰로 돌아가기</a>
-      </section>
+        <h1>마이페이지</h1>
+        <nav class="mypage-menu" aria-label="마이페이지 메뉴">
+          <button type="button" class="is-active" data-panel="profile" aria-pressed="true">내 정보</button>
+          <button type="button" data-panel="orders" aria-pressed="false">주문내역</button>
+          <button type="button" data-panel="wishlist" aria-pressed="false">찜한 상품</button>
+          <button type="button" data-panel="reviews" aria-pressed="false">작성한 리뷰</button>
+          <button type="button" data-panel="addresses" aria-pressed="false">배송지 관리</button>
+          <button type="button" id="mypage-logout">로그아웃</button>
+        </nav>
+      </aside>
+      <div class="mypage-content">
+        <section class="mypage-panel" data-panel-content="profile" aria-labelledby="profile-title">
+          <h2 id="profile-title">내 정보</h2>
+          <dl class="profile-overview">
+            <div><dt>이름</dt><dd id="profile-name"></dd></div>
+            <div><dt>이메일</dt><dd id="profile-email"></dd></div>
+            <div><dt>가입일</dt><dd id="profile-created"></dd></div>
+          </dl>
+          <form id="profile-name-form" class="mypage-form">
+            <h3>이름 수정</h3>
+            <label for="profile-name-input">회원 이름</label>
+            <input id="profile-name-input" name="name" type="text" autocomplete="name" maxlength="80" required>
+            <p id="profile-name-status" class="auth-message" role="status" aria-live="polite"></p>
+            <button class="auth-submit" type="submit">이름 저장</button>
+          </form>
+          <form id="profile-password-form" class="mypage-form">
+            <h3>비밀번호 변경</h3>
+            <label for="profile-password">새 비밀번호</label>
+            <input id="profile-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+            <label for="profile-password-confirmation">새 비밀번호 확인</label>
+            <input id="profile-password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="8" required>
+            <p id="profile-password-status" class="auth-message" role="status" aria-live="polite"></p>
+            <button class="auth-submit" type="submit">비밀번호 변경</button>
+          </form>
+        </section>
+        <section class="mypage-panel" data-panel-content="orders" aria-labelledby="orders-title" hidden>
+          <h2 id="orders-title">주문내역</h2>
+          <p class="mypage-empty">아직 주문한 상품이 없습니다.</p>
+        </section>
+        <section class="mypage-panel" data-panel-content="wishlist" aria-labelledby="mypage-wishlist-title" hidden>
+          <h2 id="mypage-wishlist-title">찜한 상품</h2>
+          <p id="mypage-wishlist-status" class="auth-message" role="status" aria-live="polite"></p>
+          <ul id="mypage-wishlist-items" class="wishlist-items"></ul>
+          <p id="mypage-wishlist-empty" class="mypage-empty" hidden>찜한 상품이 없습니다.</p>
+        </section>
+        <section class="mypage-panel" data-panel-content="reviews" aria-labelledby="reviews-title" hidden>
+          <h2 id="reviews-title">작성한 리뷰</h2>
+          <p class="mypage-empty">아직 작성한 리뷰가 없습니다.</p>
+        </section>
+        <section class="mypage-panel" data-panel-content="addresses" aria-labelledby="addresses-title" hidden>
+          <h2 id="addresses-title">배송지 관리</h2>
+          <form id="delivery-address-form" class="mypage-form">
+            <h3 id="delivery-address-form-title">배송지 등록</h3>
+            <label for="address-recipient">받는 사람</label>
+            <input id="address-recipient" name="recipientName" type="text" autocomplete="name" maxlength="80" required>
+            <label for="address-phone">연락처</label>
+            <input id="address-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required>
+            <label for="address-postal-code">우편번호</label>
+            <input id="address-postal-code" name="postalCode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="20" required>
+            <label for="address-line">주소</label>
+            <input id="address-line" name="address" type="text" autocomplete="street-address" maxlength="300" required>
+            <label for="address-detail">상세 주소</label>
+            <input id="address-detail" name="addressDetail" type="text" maxlength="300">
+            <label class="address-default-option" for="address-is-default">
+              <input id="address-is-default" name="isDefault" type="checkbox">
+              기본 배송지로 설정
+            </label>
+            <p id="delivery-address-status" class="auth-message" role="status" aria-live="polite"></p>
+            <div class="mypage-form-actions">
+              <button id="delivery-address-submit" class="auth-submit" type="submit">배송지 등록</button>
+              <button id="delivery-address-cancel" class="wishlist-remove" type="button" hidden>수정 취소</button>
+            </div>
+          </form>
+          <ul id="delivery-address-list" class="delivery-address-list"></ul>
+          <p id="delivery-address-empty" class="mypage-empty" hidden>등록된 배송지가 없습니다.</p>
+        </section>
+      </div>
     </main>
   </body>
 </html>

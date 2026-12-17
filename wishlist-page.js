@@ -1,12 +1,11 @@
 import { getSupabaseClient, isSupabaseConfigured } from './auth-client.js';
-import { productArt } from './product-art.js';
 import { loadWishlistProductIds, removeWishlistItem } from './wishlist-service.js';
+import { renderWishlistItems } from './wishlist-renderer.js';
 import { setWishlistCount, showWishlistLoginPrompt } from './wishlist-ui.js';
 
 const status = document.querySelector('#wishlist-status');
 const wishlistItems = document.querySelector('#wishlist-items');
 const emptyMessage = document.querySelector('#wishlist-empty');
-const priceFormatter = new Intl.NumberFormat('ko-KR');
 let currentUserId = null;
 let sessionRequest = 0;
 
@@ -16,51 +15,19 @@ function showStatus(text, isError = false) {
 }
 
 function renderWishlist(products, productIds, client, userId) {
-  const savedProducts = products.filter(product => productIds.has(product.id));
-  wishlistItems.replaceChildren();
-  emptyMessage.hidden = savedProducts.length !== 0;
-  setWishlistCount(savedProducts.length);
-
-  for (const product of savedProducts) {
-    const item = document.createElement('li');
-    item.className = 'wishlist-item';
-
-    const link = document.createElement('a');
-    link.className = 'wishlist-product-link';
-    link.href = `./product.html?id=${encodeURIComponent(product.id)}`;
-
-    const art = productArt[product.id];
-    if (art) {
-      const image = document.createElement('img');
-      image.className = 'wishlist-product-image';
-      image.src = art.image;
-      image.alt = product.name;
-      link.append(image);
-    }
-
-    const details = document.createElement('div');
-    const name = document.createElement('p');
-    name.className = 'wishlist-product-name';
-    name.textContent = product.name;
-    const price = document.createElement('p');
-    price.className = 'wishlist-product-price';
-    price.textContent = `${priceFormatter.format(product.price)}원`;
-    details.append(name, price);
-    link.append(details);
-
-    const removeButton = document.createElement('button');
-    removeButton.className = 'wishlist-remove';
-    removeButton.type = 'button';
-    removeButton.textContent = '찜 해제';
-    removeButton.setAttribute('aria-label', `${product.name} 찜 해제`);
-    removeButton.addEventListener('click', async () => {
+  const count = renderWishlistItems(
+    wishlistItems,
+    emptyMessage,
+    products,
+    productIds,
+    async (productId, removeButton) => {
       removeButton.disabled = true;
       try {
-        await removeWishlistItem(client, product.id);
+        await removeWishlistItem(client, productId);
         if (currentUserId !== userId) {
           return;
         }
-        productIds.delete(product.id);
+        productIds.delete(productId);
         renderWishlist(products, productIds, client, userId);
       } catch (error) {
         if (currentUserId !== userId) {
@@ -70,11 +37,9 @@ function renderWishlist(products, productIds, client, userId) {
         showStatus('찜 해제에 실패했습니다. 잠시 후 다시 시도해 주세요.', true);
         removeButton.disabled = false;
       }
-    });
-
-    item.append(link, removeButton);
-    wishlistItems.append(item);
-  }
+    }
+  );
+  setWishlistCount(count);
 }
 
 async function loadProducts() {
