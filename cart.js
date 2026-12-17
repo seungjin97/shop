@@ -56,6 +56,16 @@ export function toLines(cart, products) {
   });
 }
 
+export function toOrderLines(cart, products) {
+  return toLines(cart, products).map(line => {
+    assertValidQuantity(line.qty);
+    return {
+      ...line,
+      lineTotal: line.price * line.qty,
+    };
+  });
+}
+
 export function total(lines) {
   return lines.reduce((subtotal, line) => {
     assertValidQuantity(line.qty);

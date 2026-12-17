@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>주문 완료 | 바람상점</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="order-complete.js"></script>
+    <script type="module" src="auth-ui.js"></script>
+    <script type="module" src="wishlist-header.js"></script>
+  </head>
+  <body class="auth-page">
+    <header class="site-header auth-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <a id="wishlist-link" class="wishlist-link" href="./wishlist.html" aria-label="찜 목록, 0개">
+        <span class="wishlist-nav-heart" aria-hidden="true">♡</span>
+        <span>찜</span>
+        <span id="wishlist-count" class="wishlist-count">0</span>
+      </a>
+      <nav id="auth-nav" class="auth-nav" aria-label="회원 메뉴"></nav>
+    </header>
+    <main class="order-main">
+      <p id="order-complete-status" class="order-status" role="status" aria-live="polite">주문 정보를 확인하고 있습니다.</p>
+      <section id="order-complete-panel" class="order-panel order-complete-panel" aria-labelledby="order-complete-title" hidden>
+        <p class="auth-eyebrow">THANK YOU</p>
+        <h1 id="order-complete-title">주문이 접수되었습니다</h1>
+        <p class="order-payment-note">실제 결제는 연동되지 않았습니다. 주문 상태는 결제 완료가 아닌 주문 접수입니다.</p>
+        <dl class="order-complete-meta">
+          <div><dt>주문번호</dt><dd id="complete-order-number"></dd></div>
+          <div><dt>주문 날짜</dt><dd id="complete-order-date"></dd></div>
+          <div><dt>주문 상태</dt><dd id="complete-order-status"></dd></div>
+        </dl>
+        <section class="order-section" aria-labelledby="complete-items-title">
+          <h2 id="complete-items-title">주문 상품</h2>
+          <ul id="complete-order-items" class="checkout-items"></ul>
+        </section>
+        <dl class="order-amounts complete-order-amounts">
+          <div><dt>상품 총금액</dt><dd id="complete-subtotal"></dd></div>
+          <div><dt>배송비</dt><dd id="complete-shipping"></dd></div>
+          <div><dt>할인 금액</dt><dd id="complete-discount"></dd></div>
+          <div class="order-total"><dt>최종 주문 금액</dt><dd id="complete-total"></dd></div>
+        </dl>
+        <section class="order-section" aria-labelledby="complete-address-title">
+          <h2 id="complete-address-title">배송 정보</h2>
+          <p id="complete-recipient"></p>
+          <p id="complete-address"></p>
+          <p id="complete-delivery-request"></p>
+        </section>
+        <a class="auth-secondary-link" href="./mypage.html">마이페이지 주문내역</a>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,7 +1,15 @@
 // tests/cart.test.mjs : 장바구니와 가격 계산 테스트  
 import test from 'node:test';  
 import assert from 'node:assert/strict';  
-import { addItem, setQuantity, removeItem, total, summarize, shippingFee } from '../cart.js';
+import {
+  addItem,
+  setQuantity,
+  removeItem,
+  total,
+  summarize,
+  shippingFee,
+  toOrderLines,
+} from '../cart.js';
 
 test('같은 상품을 다시 담으면 수량이 더해짐', () => {  
   let cart = addItem([], 'P01', 1);  
@@ -75,5 +83,12 @@ test('머그컵 1개 + 에코백 1개 = 30,000원은 무료배송', () => {
       { productId: 'P02', quantity: 1 },
     ], products),
     { subtotal: 30000, discount: 0, shipping: 0, payable: 30000 }
+  );
+});
+
+test('주문 상품별 합계는 기준 상품 가격과 수량으로 계산', () => {
+  assert.deepEqual(
+    toOrderLines([{ productId: 'P01', quantity: 2 }], products),
+    [{ productId: 'P01', name: '머그컵', price: 12000, qty: 2, lineTotal: 24000 }]
   );
 });

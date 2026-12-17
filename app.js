@@ -17,6 +17,7 @@ const searchInput = document.querySelector('#search');
 const resetButton = document.querySelector('#reset');
 const cartList = document.querySelector('#cart');
 const summary = document.querySelector('#summary');
+const checkoutButton = document.querySelector('#cart-checkout');
 const priceFormatter = new Intl.NumberFormat('ko-KR');
 
 function createProductCard(product, onAdd, onWishlistToggle, isWishlisted, isPending) {
@@ -257,6 +258,7 @@ async function showProducts() {
     const renderCart = () => {
       cartList.replaceChildren();
       const totals = summarize(state.cart, originalProducts);
+      checkoutButton.disabled = state.cart.length === 0;
 
       if (state.cart.length === 0) {
         summary.textContent = '장바구니가 비어 있습니다.';
@@ -327,6 +329,11 @@ async function showProducts() {
     };
 
     renderCart();
+    checkoutButton.addEventListener('click', () => {
+      if (state.cart.length > 0) {
+        window.location.assign('./checkout.html');
+      }
+    });
 
     if (originalProducts.length === 0) {
       message.textContent = warning || '등록된 상품이 없습니다.';

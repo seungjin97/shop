@@ -5,13 +5,13 @@ import {
   saveDeliveryAddress,
   setDefaultDeliveryAddress,
 } from './address-service.js';
-import { productArt } from './product-art.js';
 import {
   loadWishlistProductIds,
   removeWishlistItem,
 } from './wishlist-service.js';
 import { renderWishlistItems } from './wishlist-renderer.js';
 import { setWishlistCount } from './wishlist-ui.js';
+import { loadMyOrders, ORDER_STATUS_LABELS } from './order-service.js';
 
 const pageStatus = document.querySelector('#mypage-status');
 const layout = document.querySelector('#mypage-layout');
@@ -25,6 +25,9 @@ const passwordStatus = document.querySelector('#profile-password-status');
 const wishlistStatus = document.querySelector('#mypage-wishlist-status');
 const wishlistList = document.querySelector('#mypage-wishlist-items');
 const wishlistEmpty = document.querySelector('#mypage-wishlist-empty');
+const ordersStatus = document.querySelector('#mypage-orders-status');
+const ordersList = document.querySelector('#mypage-orders-list');
+const ordersEmpty = document.querySelector('#mypage-orders-empty');
 const addressForm = document.querySelector('#delivery-address-form');
 const addressFormTitle = document.querySelector('#delivery-address-form-title');
 const addressFormStatus = document.querySelector('#delivery-address-status');
@@ -41,6 +44,7 @@ let addresses = [];
 let editingAddressId = null;
 let wishlistProductIds = new Set();
 let wishlistRequest = 0;
+let ordersRequest = 0;
 const priceFormatter = new Intl.NumberFormat('ko-KR');
 
 function showStatus(element, text, isError = false) {
@@ -70,8 +74,123 @@ function showPanel(panelName) {
 
   if (panelName === 'wishlist') {
     void loadMyWishlist();
+  } else if (panelName === 'orders') {
+    void loadOrders();
   } else if (panelName === 'addresses') {
     void refreshAddresses();
+  }
+}
+
+function renderOrderItems(items) {
+  const list = document.createElement('ul');
+  list.className = 'order-history-items';
+
+  for (const orderItem of items) {
+    const item = document.createElement('li');
+    const image = document.createElement('img');
+    image.className = 'order-history-image';
+    image.src = orderItem.image_path;
+    image.alt = orderItem.product_name;
+
+    const details = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = orderItem.product_name;
+    const quantity = document.createElement('p');
+    quantity.textContent =
+      `${orderItem.quantity}개 × ${priceFormatter.format(orderItem.unit_price)}원`;
+    details.append(name, quantity);
+
+    const lineTotal = document.createElement('strong');
+    lineTotal.textContent = `${priceFormatter.format(orderItem.line_total)}원`;
+    item.append(image, details, lineTotal);
+    list.append(item);
+  }
+
+  return list;
+}
+
+function renderOrder(order) {
+  const item = document.createElement('li');
+  const details = document.createElement('details');
+  details.className = 'order-record';
+
+  const summary = document.createElement('summary');
+  summary.className = 'order-record-summary';
+  const orderNumber = document.createElement('strong');
+  orderNumber.textContent = order.order_number;
+  const orderMeta = document.createElement('span');
+  const orderDate = new Date(order.created_at);
+  const formattedDate = Number.isNaN(orderDate.getTime())
+    ? '날짜 확인 필요'
+    : orderDate.toLocaleString('ko-KR');
+  orderMeta.textContent =
+    `${formattedDate} · ${ORDER_STATUS_LABELS[order.status] || '상태 확인 필요'}`;
+  const total = document.createElement('strong');
+  total.textContent = `${priceFormatter.format(order.total_amount)}원`;
+  summary.append(orderNumber, orderMeta, total);
+
+  const detail = document.createElement('div');
+  detail.className = 'order-record-detail';
+  const itemsTitle = document.createElement('h3');
+  itemsTitle.textContent = '주문 상품';
+  detail.append(itemsTitle, renderOrderItems(order.order_items || []));
+
+  const recipient = document.createElement('p');
+  recipient.textContent =
+    `받는 사람: ${order.recipient_name} · ${order.recipient_phone}`;
+  const shippingAddress = document.createElement('p');
+  shippingAddress.textContent =
+    `배송지: (${order.postal_code}) ${order.address} ${order.address_detail}`.trim();
+  const request = document.createElement('p');
+  request.textContent = order.delivery_request
+    ? `배송 요청사항: ${order.delivery_request}`
+    : '배송 요청사항 없음';
+  detail.append(recipient, shippingAddress, request);
+
+  const amounts = document.createElement('dl');
+  amounts.className = 'order-history-amounts';
+  for (const [label, value] of [
+    ['상품 총금액', order.subtotal],
+    ['배송비', order.shipping_fee],
+    ['할인 금액', order.discount_amount],
+    ['최종 주문 금액', order.total_amount],
+  ]) {
+    const row = document.createElement('div');
+    const term = document.createElement('dt');
+    term.textContent = label;
+    const amount = document.createElement('dd');
+    amount.textContent = `${priceFormatter.format(value)}원`;
+    row.append(term, amount);
+    amounts.append(row);
+  }
+  detail.append(amounts);
+  details.append(summary, detail);
+  item.append(details);
+  return item;
+}
+
+async function loadOrders() {
+  const request = ++ordersRequest;
+  const userId = currentUser?.id;
+  ordersList.replaceChildren();
+  ordersEmpty.hidden = true;
+  showStatus(ordersStatus, '주문내역을 불러오는 중입니다.');
+
+  try {
+    const orders = await loadMyOrders(client);
+    if (request !== ordersRequest || currentUser?.id !== userId) {
+      return;
+    }
+
+    ordersList.replaceChildren(...orders.map(renderOrder));
+    ordersEmpty.hidden = orders.length !== 0;
+    showStatus(ordersStatus, '');
+  } catch (error) {
+    if (request !== ordersRequest || currentUser?.id !== userId) {
+      return;
+    }
+    console.error('주문내역을 불러오지 못했습니다.', error);
+    showStatus(ordersStatus, '주문내역을 불러오지 못했습니다. 데이터베이스 설정을 확인해 주세요.', true);
   }
 }
 

@@ -1,9 +1,18 @@
 import { getSupabaseClient, isSupabaseConfigured } from './auth-client.js';
 import { validateSignup } from './auth-validation.js';
+import { getSafeAuthReturnPath } from './auth-redirect.js';
 
 const form = document.querySelector('#signup-form');
 const message = document.querySelector('#signup-message');
 const submitButton = document.querySelector('#signup-submit');
+const returnPath = getSafeAuthReturnPath(window.location.search, window.location.href);
+const loginUrl = new URL('./login.html', window.location.href);
+const loginLink = document.querySelector('#signup-login-link');
+
+if (returnPath) {
+  loginUrl.searchParams.set('next', returnPath);
+  loginLink.href = loginUrl.href;
+}
 
 function showMessage(text, isError = false) {
   message.textContent = text;
@@ -42,7 +51,7 @@ form.addEventListener('submit', async event => {
       password: values.password,
       options: {
         data: { name: values.name },
-        emailRedirectTo: new URL('./login.html', window.location.href).href,
+        emailRedirectTo: loginUrl.href,
       },
     });
 

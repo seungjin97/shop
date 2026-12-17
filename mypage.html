@@ -61,7 +61,9 @@
         </section>
         <section class="mypage-panel" data-panel-content="orders" aria-labelledby="orders-title" hidden>
           <h2 id="orders-title">주문내역</h2>
-          <p class="mypage-empty">아직 주문한 상품이 없습니다.</p>
+          <p id="mypage-orders-status" class="auth-message" role="status" aria-live="polite"></p>
+          <ul id="mypage-orders-list" class="order-history-list"></ul>
+          <p id="mypage-orders-empty" class="mypage-empty" hidden>아직 주문한 상품이 없습니다.</p>
         </section>
         <section class="mypage-panel" data-panel-content="wishlist" aria-labelledby="mypage-wishlist-title" hidden>
           <h2 id="mypage-wishlist-title">찜한 상품</h2>

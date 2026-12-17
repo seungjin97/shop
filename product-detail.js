@@ -9,6 +9,7 @@ const productIdLabel = document.querySelector('#product-id');
 const name = document.querySelector('#product-name');
 const price = document.querySelector('#product-price');
 const wishlistButton = document.querySelector('#product-wishlist');
+const buyNowButton = document.querySelector('#product-buy-now');
 const status = document.querySelector('#product-status');
 const errorMessage = document.querySelector('#product-error');
 const priceFormatter = new Intl.NumberFormat('ko-KR');
@@ -160,6 +161,11 @@ async function initializeProductPage() {
       errorMessage.textContent = '상품 정보를 찾을 수 없습니다.';
       return;
     }
+    buyNowButton.addEventListener('click', () => {
+      const checkoutUrl = new URL('./checkout.html', window.location.href);
+      checkoutUrl.searchParams.set('productId', product.id);
+      window.location.assign(checkoutUrl.href);
+    });
     updateWishlistButton();
     wishlistButton.addEventListener('click', toggleWishlist);
 
